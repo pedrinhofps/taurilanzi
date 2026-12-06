@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Taurilanzi",
   "mainBinaryName": "taurilanzi-d200x",
-  "version": "0.3.0-d200x-beta",
+  "version": "1.0.0",
   "identifier": "io.github.taurilanzi.d200x",
   "bundle": {
     "targets": ["nsis"],
@@ -12,7 +12,8 @@
     "resources": {
       "resources/node/*": "node/",
       "resources/python/": "python/",
-      "../LICENSE": "LICENSE"
+      "../LICENSE": "LICENSE",
+      "resources/notices/": "notices/"
     },
     "windows": {
       "nsis": {

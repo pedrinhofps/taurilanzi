@@ -17,6 +17,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { checkNotarized, openSigning, type MacSigning, signAndNotarize, signingRequested, signRuntimes } from './macos-signing'
 import { releaseVersion } from './release-version'
+import { writeReleaseNotices } from './release-notices-bundle'
 import { bundleDir, nodeTarget, targetOf } from './update-manifest'
 import d200xLinuxConfig from '../src-tauri/tauri.d200x-linux.json'
 import d200xWindowsConfig from '../src-tauri/tauri.d200x-windows.json'
@@ -83,6 +84,9 @@ async function fetchRuntimes(runtime: string) {
 }
 
 await fetchRuntimes(nodeTarget(target))
+if (unsigned) {
+  await writeReleaseNotices(ROOT, target.triple ?? 'x86_64-unknown-linux-gnu')
+}
 
 const env: Record<string, string | undefined> = {
   ...process.env,
@@ -105,7 +109,7 @@ if (d200xWindows) {
   }
   // NSIS uses the bundler's product name for the install directory, registry and shortcuts.
   // The executable already embeds its own display name.
-  const installer = JSON.stringify({ productName: 'Taurilanzi D200X Beta' })
+  const installer = JSON.stringify({ productName: 'Taurilanzi D200X' })
   const bundle = await $`bun run tauri bundle ${configs} --config ${installer} --target ${WINDOWS_X64} --ci --no-sign`
     .cwd(ROOT).env(env).nothrow()
   process.exit(bundle.exitCode)

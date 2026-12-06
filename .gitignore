@@ -16,6 +16,7 @@ target/
 # scripts/fetch-python.ts
 src-tauri/resources/node/
 src-tauri/resources/python/
+src-tauri/resources/notices/
 
 # Update archives served locally by scripts/serve-updates.ts, and what a release publishes
 /.updates/

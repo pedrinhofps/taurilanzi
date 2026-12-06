@@ -1,0 +1,174 @@
+[
+  {
+    "source": "https://github.com/dropbox/rust-alloc-no-stdlib/tree/0a81fd6928ea3b33c8cd484aa4575d50ffb98012",
+    "files": [
+      "alloc-LICENSE"
+    ],
+    "packages": [
+      "alloc-stdlib@0.3.0"
+    ]
+  },
+  {
+    "source": "https://github.com/rustaudio/dasp/tree/97c3bb9b2363c0b46ac1633858bf1054fd02a980",
+    "files": [
+      "dasp-LICENSE-APACHE",
+      "dasp-LICENSE-MIT"
+    ],
+    "packages": [
+      "dasp_sample@0.11.0"
+    ]
+  },
+  {
+    "source": "https://github.com/OpenByteDev/dlopen2/tree/cc80e4a0a90d499b677fdf7743699b4b3a43a989",
+    "files": [
+      "dlopen-LICENSE"
+    ],
+    "packages": [
+      "dlopen2@0.8.2",
+      "dlopen2_derive@0.4.3"
+    ]
+  },
+  {
+    "source": "https://github.com/whatisinternet/inflector/tree/a4a95eac75043f4bffb127c7c8ec886b5b106053",
+    "files": [
+      "inflector-LICENSE.md"
+    ],
+    "packages": [
+      "Inflector@0.11.4"
+    ]
+  },
+  {
+    "source": "https://github.com/tauri-apps/libappindicator-rs/tree/eafd1e3682a1247f595410266091e9684021cb6f",
+    "files": [
+      "indicator-LICENSE-APACHE",
+      "indicator-LICENSE-MIT"
+    ],
+    "packages": [
+      "libappindicator-sys@0.9.0"
+    ]
+  },
+  {
+    "source": "https://github.com/servo/stylo/tree/572ecba2d1600e7c3d490586692a209faf703baa",
+    "files": [
+      "MPL-2.0.txt"
+    ],
+    "packages": [
+      "selectors@0.38.0"
+    ]
+  },
+  {
+    "source": "https://github.com/specta-rs/specta/tree/3e613af4ed0748cb934c1fec56ffba55f7cbc62a",
+    "files": [
+      "specta-LICENSE"
+    ],
+    "packages": [
+      "specta@2.0.0-rc.26",
+      "specta-macros@2.0.0-rc.26",
+      "specta-serde@0.0.13",
+      "specta-typescript@0.0.13",
+      "specta-util@0.0.13"
+    ]
+  },
+  {
+    "source": "https://github.com/pdeljanov/Symphonia/tree/6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "files": [
+      "symphonia-LICENSE"
+    ],
+    "packages": [
+      "symphonia@0.5.5",
+      "symphonia-bundle-flac@0.5.5",
+      "symphonia-bundle-mp3@0.5.5",
+      "symphonia-codec-aac@0.5.5",
+      "symphonia-codec-pcm@0.5.5",
+      "symphonia-codec-vorbis@0.5.5",
+      "symphonia-core@0.5.5",
+      "symphonia-format-isomp4@0.5.5",
+      "symphonia-format-ogg@0.5.5",
+      "symphonia-format-riff@0.5.5",
+      "symphonia-metadata@0.5.5",
+      "symphonia-utils-xiph@0.5.5"
+    ]
+  },
+  {
+    "source": "https://github.com/tauri-apps/tauri/tree/59b63ab500da9859f12d8888c3298bc29bba0b92",
+    "files": [
+      "tauri-LICENSE-APACHE-2.0",
+      "tauri-LICENSE-MIT"
+    ],
+    "packages": [
+      "tauri-plugin@2.7.2"
+    ]
+  },
+  {
+    "source": "https://github.com/lukeed/polka/tree/02cbdb529ddca0a9f3d225e2abb2931924219cc3",
+    "files": [
+      "polka-LICENSE"
+    ],
+    "packages": [
+      "@polka/url@1.0.0-next.29"
+    ]
+  },
+  {
+    "source": "https://github.com/rollup/plugins/tree/d55ce9c6d76a008b0d0bcec86b310e1e51636384",
+    "files": [
+      "rollup-inject-LICENSE"
+    ],
+    "packages": [
+      "@rollup/plugin-inject@5.0.5"
+    ]
+  },
+  {
+    "source": "https://github.com/vuejs/vue-devtools/tree/df6ab6bb7791a7a525a97990de73b3ea5e9a1941",
+    "files": [
+      "vue-devtools-LICENSE"
+    ],
+    "packages": [
+      "@vue/devtools-api@6.6.4"
+    ]
+  },
+  {
+    "source": "https://github.com/lukeed/sirv/tree/1135207e92c40354543cbd15c763c7a61d79d432",
+    "files": [
+      "sirv-LICENSE"
+    ],
+    "packages": [
+      "sirv@3.0.2"
+    ]
+  },
+  {
+    "source": "https://github.com/jakejs/jake/tree/v10.9.4",
+    "files": [
+      "jake-LICENSE"
+    ],
+    "packages": [
+      "jake@10.9.4"
+    ]
+  },
+  {
+    "source": "https://github.com/mde/filelist/tree/v1.0.6",
+    "files": [
+      "filelist-LICENSE"
+    ],
+    "packages": [
+      "filelist@1.0.6"
+    ]
+  },
+  {
+    "source": "https://github.com/puppeteer/puppeteer/tree/970bda63c03d96b7a42d96fe44e35da1b4dc4a8b",
+    "files": [
+      "puppeteer-LICENSE"
+    ],
+    "packages": [
+      "@puppeteer/browsers@2.13.2"
+    ]
+  },
+  {
+    "source": "https://github.com/parcel-bundler/watcher/tree/b46c53feb075c9dfd2c87d2183eb259df384d90b",
+    "files": [
+      "parcel-watcher-LICENSE"
+    ],
+    "packages": [
+      "@parcel/watcher-wasm@2.6.0"
+    ]
+  }
+]

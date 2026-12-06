@@ -1,0 +1,3 @@
+/docs/maintenance export-ignore
+/docs/maintenance/** export-ignore
+/HANDOFF.md export-ignore

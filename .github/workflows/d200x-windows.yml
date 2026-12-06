@@ -1,4 +1,4 @@
-name: D200X Windows Test Build
+name: Taurilanzi D200X Windows Build
 
 on:
   workflow_dispatch:
@@ -48,21 +48,14 @@ jobs:
           cargo test --locked --target "$TARGET"
           git diff --exit-code ../src-nuxt/app/ipc/bindings.ts
       - name: Build unsigned NSIS installer
-        run: bun scripts/build-app.ts --d200x-windows --target "$TARGET"
-      - name: Collect installer and SHA-256
-        shell: pwsh
-        run: |
-          $bundle = "src-tauri/target/$env:TARGET/release/bundle/nsis"
-          $installers = @(Get-ChildItem -LiteralPath $bundle -Filter '*-setup.exe' -File)
-          if ($installers.Count -ne 1) { throw "Expected one NSIS installer, found $($installers.Count)" }
-          $out = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'd200x-windows')
-          $installer = $installers[0]
-          Copy-Item -LiteralPath $installer.FullName -Destination $out.FullName
-          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $($installer.Name)" | Set-Content -LiteralPath (Join-Path $out.FullName "$($installer.Name).sha256") -Encoding ascii
+        run: bun scripts/build-fork.ts nsis
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: taurilanzi-d200x-windows-x64
-          path: ${{ runner.temp }}/d200x-windows/
+          path: |
+            .release/fork-nsis-*/*-setup.exe
+            .release/fork-nsis-*/*-setup.exe.sha256
+            .release/fork-nsis-*/provenance.json
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
