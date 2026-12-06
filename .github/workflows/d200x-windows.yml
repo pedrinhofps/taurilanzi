@@ -47,6 +47,12 @@ jobs:
           cargo clippy --locked --all-targets --target "$TARGET" -- -D warnings
           cargo test --locked --target "$TARGET"
           git diff --exit-code ../src-nuxt/app/ipc/bindings.ts
+      - name: Restore clean release checkout
+        run: |
+          git status --short
+          git reset --hard HEAD
+          git clean -fd
+          git status --porcelain
       - name: Build unsigned NSIS installer
         run: bun scripts/build-fork.ts nsis
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
