@@ -227,6 +227,12 @@ impl Engine {
         self.plugin_controller(action, model, index).is_some()
     }
 
+    fn has_plugin_control(&self, page: Uuid, index: u8) -> bool {
+        self.config.device_of_page(page)
+            .and_then(|device| self.model_of(device))
+            .is_none_or(|model| model.control(index).is_some())
+    }
+
     /// Brings the plugins up to date with the keys: `clear` for placements that are gone, `add`
     /// and `setactive` for those now on the dock, `setactive(false)` for those that left it.
     pub(super) fn sync_plugins(&mut self) {
@@ -236,6 +242,9 @@ impl Engine {
         let mut all = HashMap::new();
         for page in self.config.profiles.iter().flat_map(|p| &p.pages) {
             for (&index, key) in &page.keys {
+                if !self.has_plugin_control(page.id, index) {
+                    continue;
+                }
                 for (action, id, _) in plugin_bindings(key) {
                     all.insert(id.to_string(), self.placement(action, page.id, index, id).0);
                 }
@@ -261,6 +270,9 @@ impl Engine {
         });
         for page in on_docks.into_iter().chain(edited) {
             for (&index, key) in &page.keys {
+                if !self.has_plugin_control(page.id, index) {
+                    continue;
+                }
                 for (action, id, values) in plugin_bindings(key) {
                     let (instance, dock) = self.placement(action, page.id, index, id);
                     visible.insert(id.to_string(), instance);
@@ -1694,6 +1706,47 @@ mod tests {
                 key_fields(&json!({ "n": 3 }), &on_d200(7))
             )
         );
+    }
+
+    #[test]
+    fn the_first_rotation_after_identification_reaches_its_saved_plugin_instance() {
+        use crate::driver::{D200X_MODEL, DockEvent, Event, FIRST_MODEL, plugged};
+
+        let id = Uuid::new_v4();
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        let mut encoder = key(Vec::new());
+        encoder.long_press = vec![Action::Plugin {
+            action: format!("{PLUGIN}.dial"),
+            id,
+            settings: json!({ "step": 2 }),
+            resources: Value::Null,
+        }];
+        setup.engine.config.profiles[0].pages[0].keys.insert(17, encoder);
+        let mut main = setup.main();
+        let [attached, connected] = plugged(crate::driver::model(FIRST_MODEL).unwrap(), "SN-X", false);
+        let connection = attached.connection;
+        setup.engine.on_dock(attached);
+        setup.engine.on_dock(connected);
+        setup.engine.sync_plugins();
+        assert!(drain(&mut main).iter().all(|event| event["actionid"] != id.to_string()));
+        setup.engine.on_dock(DockEvent {
+            connection,
+            event: Event::ModelIdentified(crate::driver::model(D200X_MODEL).unwrap()),
+        });
+        setup.engine.on_dock(DockEvent {
+            connection,
+            event: Event::ControlInput { index: 17, kind: ControlInputKind::TurnLeft },
+        });
+        let add = next(&mut main);
+        assert_eq!(add["cmd"], "add");
+        assert_eq!(add["controller"], "Encoder");
+        assert_eq!(add["actionid"], id.to_string());
+        assert_eq!(next(&mut main)["cmd"], "setactive");
+        let rotation = next(&mut main);
+        assert_eq!(rotation["cmd"], "dialrotate");
+        assert_eq!(rotation["rotateEvent"], "left");
+        assert_eq!(rotation["actionid"], id.to_string());
+        assert_eq!(rotation["param"]["step"], 2);
     }
 
     #[test]

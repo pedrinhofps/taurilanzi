@@ -10,15 +10,26 @@ function copy<T>(value: T): T {
 
 /** One group of settings, edited in place and saved a moment after the last change. Settings
  * stay out of undo, like the brightness. */
-function editable<T extends object>(stored: () => T | undefined, save: (value: T) => Promise<unknown>) {
+function editable<T extends object>(
+  stored: () => T | undefined,
+  save: (value: T, owner?: string) => Promise<unknown>,
+  scope: () => string | undefined = () => undefined,
+) {
   const value = ref(null) as Ref<T | null>
   /** Why the last save failed, if it did. */
   const failed = ref<string | null>(null)
   let timer: ReturnType<typeof setTimeout> | undefined
   let pending = false
+  let owner = scope()
 
-  watch(stored, (incoming) => {
-    if (incoming && !pending) {
+  watch(() => [scope(), stored()] as const, ([nextOwner, incoming]) => {
+    if (nextOwner !== owner) {
+      // Hotplug can change focus with a brightness edit still waiting for its timer.
+      void flush()
+      owner = nextOwner
+      value.value = incoming ? copy(incoming) : null
+    }
+    else if (incoming && !pending) {
       value.value = copy(incoming)
     }
   }, { immediate: true, deep: true })
@@ -30,7 +41,7 @@ function editable<T extends object>(stored: () => T | undefined, save: (value: T
     }
     pending = false
     try {
-      await save(copy(value.value))
+      await save(copy(value.value), owner)
       failed.value = null
     }
     catch (err) {
@@ -62,7 +73,8 @@ export function useSettings() {
   )
   const device = editable<DeviceSettings>(
     () => snapshot.value?.settings,
-    value => call(commands.setDevice(snapshot.value!.device_id, value)),
+    (value, owner) => owner ? call(commands.setDevice(owner, value)) : Promise.resolve(),
+    () => snapshot.value?.device_id,
   )
   const failed = computed(() => preferences.failed.value ?? device.failed.value)
   return { preferences: preferences.value, device: device.value, failed }

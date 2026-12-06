@@ -89,6 +89,8 @@ pub enum Event {
     },
     /// The device told who it is, and takes images from now on.
     Connected(DeviceInfo),
+    /// Positive model evidence for this connection, from an explicit label or exclusive input.
+    ModelIdentified(&'static DeviceModel),
     Key {
         index: u8,
         pressed: bool,

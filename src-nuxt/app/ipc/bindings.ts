@@ -1064,8 +1064,6 @@ export type Position = {
 
 /**  Every field has a default, so configurations saved before a field existed still load. */
 export type Preferences = {
-	/**  Ulanzi model to assume when USB identity is shared by multiple models. */
-	ulanzi_model?: string,
 	/**  The language of the app; the Mac's unless the user picks one. */
 	language?: LanguageChoice,
 	gestures?: GestureTiming,

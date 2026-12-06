@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { os } from '~/lib/os'
 
-const { snapshot, status, version } = useEngine()
+const { snapshot, status, version, model } = useEngine()
 const { t } = useI18n()
 /** Linux keeps the dock to root until the app's udev rule is in place. */
 const accessibility = os === 'linux' ? useAccessibility() : null
@@ -16,7 +16,7 @@ const accessibility = os === 'linux' ? useAccessibility() : null
     <template v-else-if="snapshot">
       <span class="flex items-center gap-1.5">
         <span class="size-1.5 rounded-full" :class="snapshot.connected ? 'bg-emerald-500' : 'bg-neutral-500'" />
-        <template v-if="snapshot.device">{{ t('shell.statusBar.device', { model: snapshot.device.model, firmware: snapshot.device.firmware }) }}</template>
+        <template v-if="snapshot.device">{{ t('shell.statusBar.device', { model: model?.name ?? snapshot.device.model, firmware: snapshot.device.firmware }) }}</template>
         <template v-else>{{ t('shell.statusBar.disconnected') }}</template>
       </span>
       <Button

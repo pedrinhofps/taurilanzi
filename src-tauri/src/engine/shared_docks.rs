@@ -13,6 +13,7 @@ use super::transfer::actions_mut;
 use crate::config::{
     Action, DeviceSettings, FIRST_DOCK, KnownDevice, Profile, derived_id, dock_id,
 };
+use crate::driver::{D200X_MODEL, FIRST_MODEL};
 
 impl Engine {
     /// The docks the other computers know. One that is connected here, or still has profiles
@@ -43,6 +44,13 @@ impl Engine {
                 (Some(mine), None) => device.serial = Some(mine.clone()),
                 _ => {}
             }
+            if here.model == D200X_MODEL
+                && device.model == FIRST_MODEL
+                && here.serial.is_some()
+                && here.serial == device.serial
+            {
+                device.model = here.model.clone();
+            }
         }
         let kept: Vec<KnownDevice> = self
             .config
@@ -67,11 +75,20 @@ impl Engine {
             self.tell_units_apart(device, mine, theirs);
         }
         self.join_same_units();
+        for (&id, session) in &mut self.docks.sessions {
+            if session.model.id == FIRST_MODEL && self.config.device(id).is_some_and(|known| {
+                known.model == D200X_MODEL
+                    && known.serial.as_deref() == Some(session.info.serial.as_str())
+            }) {
+                session.model = crate::driver::model(D200X_MODEL).expect("D200X model");
+            }
+        }
         for (device, settings) in settings {
             if self.config.device(device).is_some() {
                 self.set_device(device, settings)?;
             }
         }
+        self.tell_plugins_of_docks();
         Ok(())
     }
 

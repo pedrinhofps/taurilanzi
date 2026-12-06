@@ -11,7 +11,10 @@ use super::runtime::Engine;
 use super::screen::Screen;
 use super::snapshot::EngineEvent;
 use crate::config::{Config, DeviceSettings, KnownDevice, derived_id, dock_id, starter_profile};
-use crate::driver::{ConnectionId, ControlInputKind, DeviceInfo, DeviceModel, Dock, DockEvent, Event};
+use crate::driver::{
+    ConnectionId, ControlInputKind, D200X_MODEL, DeviceInfo, DeviceModel, Dock, DockEvent, Event,
+    identity_model,
+};
 use crate::plugins::PluginDock;
 
 /// What new docks start with.
@@ -77,6 +80,7 @@ impl Engine {
                     .insert(connection, (model, dock, simulated));
             }
             Event::Connected(info) => self.connected(connection, info),
+            Event::ModelIdentified(model) => self.identify_model(connection, model),
             Event::Key { index, pressed } => {
                 let Some(device) = self.docks.of_connection(connection) else {
                     return;
@@ -101,7 +105,12 @@ impl Engine {
             Event::ControlInput { index, kind } => {
                 let Some(device) = self.docks.of_connection(connection) else { return; };
                 self.activity.touch();
-                if self.paused || !self.showing_keys(device) { return; }
+                if self.paused
+                    || !self.showing_keys(device)
+                    || self.model_of(device).and_then(|model| model.control(index)).is_none()
+                {
+                    return;
+                }
                 let page = self.current_page_id(device);
                 let actions = self.key(device, index)
                     .and_then(|key| control_actions(key, kind))
@@ -116,6 +125,7 @@ impl Engine {
                     if let Some(session) = session {
                         info!("{} gone, waiting for it to come back", session.model.name);
                     }
+                    self.focus_connected();
                     self.changed = true;
                     self.tell_plugins_of_docks();
                 }
@@ -127,11 +137,11 @@ impl Engine {
         let Some((model, dock, simulated)) = self.docks.attached.remove(&connection) else {
             return;
         };
+        let (device, model) = self.known_device(model, &info, simulated);
         info!(
             "{} ready: {} with firmware {}",
             model.name, info.model, info.firmware
         );
-        let device = self.known_device(model, &info, simulated);
         let mut gestures = Gestures::default();
         gestures.set_timing(super::display::timing(&self.config.preferences));
         self.docks.sessions.insert(
@@ -145,9 +155,7 @@ impl Engine {
                 gestures,
             },
         );
-        if self.config.device(self.focus).is_none() {
-            self.focus = device;
-        }
+        self.focus_connected();
         let settings = self.settings_of(device);
         if let Some(session) = self.docks.get(device) {
             session
@@ -161,67 +169,106 @@ impl Engine {
         self.tell_plugins_of_docks();
     }
 
-    /// The known dock a connected one is: the same unit seen before, the first dock of its model
-    /// that no unit took yet, or a new one with a starter profile. A dock that exists only in the
-    /// app never takes one a real unit may be.
+    fn focus_connected(&mut self) {
+        if self.docks.get(self.focus).is_none()
+            && let Some(&device) = self.docks.sessions.keys().next()
+        {
+            self.focus = device;
+        }
+    }
+
+    fn identify_model(&mut self, connection: ConnectionId, model: &'static DeviceModel) {
+        if let Some((attached, _, _)) = self.docks.attached.get_mut(&connection) {
+            *attached = model;
+            return;
+        }
+        let Some(device) = self.docks.of_connection(connection) else {
+            return;
+        };
+        let Some(session) = self.docks.get_mut(device) else {
+            return;
+        };
+        if session.model.id == model.id || identity_model(session.model.id) != identity_model(model.id) {
+            return;
+        }
+        session.model = model;
+        if let Some(known) = self.config.device_mut(device) {
+            known.model = model.id.into();
+        }
+        self.changed = true;
+        if let Err(err) = self.save() {
+            warn!("could not save the identified dock model: {err}");
+        }
+        self.tell_plugins_of_docks();
+        self.sync_plugins();
+    }
+
+    /// Match the serial before choosing the layout. An earlier D200X identification is positive
+    /// evidence; a later generic DeviceType must not turn it back into a D200.
     fn known_device(
         &mut self,
-        model: &'static DeviceModel,
+        initial: &'static DeviceModel,
         info: &DeviceInfo,
         simulated: bool,
-    ) -> Uuid {
-        let connected = self.docks.ids();
-        let free = |d: &&KnownDevice| d.model == model.id && !connected.contains(&d.id);
-        let same_unit = self
-            .config
-            .devices
-            .iter()
-            .filter(free)
-            .find(|d| d.serial.as_deref() == Some(info.serial.as_str()))
-            .map(|d| d.id);
+    ) -> (Uuid, &'static DeviceModel) {
+        let serial = info.serial.trim();
+        let family = identity_model(initial.id);
+        let claimed = self.docks.sessions.values().any(|session| {
+            identity_model(session.model.id) == family && session.info.serial == serial
+        });
+        let serial = (!serial.is_empty() && !claimed).then_some(serial);
+        let free = |known: &&KnownDevice| {
+            identity_model(&known.model) == family && self.docks.get(known.id).is_none()
+        };
+        let same_unit = serial.and_then(|serial| {
+            self.config.devices.iter().filter(free)
+                .filter(|known| known.serial.as_deref() == Some(serial))
+                // Older builds could save the same serial under both models.
+                .min_by_key(|known| known.model != D200X_MODEL)
+        });
+        let model = same_unit
+            .filter(|known| known.model == D200X_MODEL)
+            .and_then(|known| crate::driver::model(&known.model))
+            .unwrap_or(initial);
         let unclaimed = || {
-            if simulated {
+            if simulated || claimed {
                 return None;
             }
-            self.config
-                .devices
-                .iter()
-                .filter(free)
-                .find(|d| d.serial.is_none())
-                .map(|d| d.id)
+            self.config.devices.iter().filter(free)
+                .find(|known| known.serial.is_none() && (known.id == crate::config::FIRST_DOCK
+                    || (serial.is_some() && known.model == model.id)))
         };
-        let id = match same_unit.or_else(unclaimed) {
-            Some(id) => id,
-            None => {
-                let id = if model.stable_serial {
-                    dock_id(model.id, &info.serial)
-                } else {
-                    Uuid::new_v4()
-                };
-                if self.config.device(id).is_none() {
-                    self.config.devices.push(KnownDevice {
-                        id,
-                        model: model.id.into(),
-                        name: String::new(),
-                        serial: None,
-                        settings: DEFAULT_SETTINGS,
-                    });
-                }
-                id
+        let (id, mut changed) = if let Some(known) = same_unit.or_else(unclaimed) {
+            (known.id, false)
+        } else {
+            let id = serial.filter(|_| model.stable_serial)
+                .map(|serial| dock_id(model.id, serial))
+                .filter(|id| self.config.device(*id).is_none())
+                .unwrap_or_else(Uuid::new_v4);
+            self.config.devices.push(KnownDevice {
+                id,
+                model: model.id.into(),
+                name: String::new(),
+                serial: serial.map(str::to_owned),
+                settings: DEFAULT_SETTINGS,
+            });
+            (id, true)
+        };
+        if let Some(known) = self.config.device_mut(id) {
+            if known.serial.is_none() && serial.is_some() {
+                known.serial = serial.map(str::to_owned);
+                changed = true;
             }
-        };
-        let mut save = false;
-        if let Some(known) = self.config.device_mut(id)
-            && known.serial.is_none()
-        {
-            known.serial = Some(info.serial.clone());
-            save = true;
+            if known.model != model.id {
+                known.model = model.id.into();
+                changed = true;
+            }
         }
-        save |= self.give_a_profile(id);
-        if save && let Err(err) = self.save() {
+        changed |= self.give_a_profile(id);
+        if changed && let Err(err) = self.save() {
             warn!("could not save the new dock: {err}");
         }
-        id
+        (id, model)
     }
 
     /// A dock with no profile gets one to start with. Its ids follow from the dock's, so two
@@ -428,9 +475,98 @@ mod tests {
     }
 
     mod plugged {
-        use crate::config::{FIRST_DOCK, derived_id, dock_id};
-        use crate::engine::test_engine::{engine, known_d200, profile};
+        use super::*;
+        use crate::config::{Action, FIRST_DOCK, derived_id, dock_id};
+        use crate::engine::test_engine::{SETTINGS, engine, key, known_d200, profile};
         use uuid::Uuid;
+
+        #[test]
+        fn model_upgrade_keeps_the_device_profiles_and_plugin_instances_on_reconnect() {
+            let mut existing = profile("Desk", FIRST_DOCK);
+            let placement = Uuid::new_v4();
+            existing.pages[0].keys.insert(0, key(vec![Action::Plugin {
+                action: "com.example.plugin.action".into(),
+                id: placement,
+                settings: serde_json::json!({ "level": 5 }),
+                resources: serde_json::json!({ "sound": "a.mp3" }),
+            }]));
+            let mut setup = engine(Vec::new(), vec![existing.clone()]);
+            let id = setup.plug("SN-X", false);
+            assert_eq!(id, FIRST_DOCK);
+            let connection = setup.engine.docks.get(id).unwrap().connection;
+            let x = crate::driver::model(D200X_MODEL).unwrap();
+            setup.engine.on_dock(DockEvent { connection, event: Event::ModelIdentified(x) });
+            assert_eq!(setup.engine.model_of(id).unwrap().id, D200X_MODEL);
+            assert_eq!(setup.engine.config.devices.len(), 1);
+            assert_eq!(setup.engine.config.device(id).unwrap().settings, SETTINGS);
+            assert_eq!(setup.engine.config.profiles, [existing.clone()]);
+            let persisted = setup.engine.store.load().unwrap().unwrap();
+            assert_eq!(persisted.device(id).unwrap().model, D200X_MODEL);
+            assert_eq!(persisted.profiles, [existing]);
+            setup.unplug(id);
+            assert_eq!(setup.plug("SN-X", false), id);
+            assert_eq!(setup.engine.model_of(id).unwrap().id, D200X_MODEL);
+            assert_eq!(setup.engine.config.devices.len(), 1);
+            assert_eq!(setup.engine.docks.get(id).unwrap().info.model, "Ulanzi D200");
+        }
+
+        #[test]
+        fn early_evidence_and_a_generic_handshake_claim_the_same_existing_serial() {
+            let mut known = known_d200(FIRST_DOCK);
+            known.serial = Some("SN-X".into());
+            let existing = profile("Desk", FIRST_DOCK);
+            let mut setup = engine(Vec::new(), vec![existing.clone()]);
+            setup.engine.config.devices[0] = known;
+            let d200 = crate::driver::model(crate::driver::FIRST_MODEL).unwrap();
+            let x = crate::driver::model(D200X_MODEL).unwrap();
+            let [attached, connected] = crate::driver::plugged(d200, "SN-X", false);
+            let connection = attached.connection;
+            setup.engine.on_dock(attached);
+            setup.engine.on_dock(DockEvent { connection, event: Event::ModelIdentified(x) });
+            setup.engine.on_dock(connected);
+            assert_eq!(setup.engine.docks.ids(), [FIRST_DOCK]);
+            assert_eq!(setup.engine.config.devices.len(), 1);
+            assert_eq!(setup.engine.config.profiles, [existing]);
+            assert_eq!(setup.engine.model_of(FIRST_DOCK).unwrap().id, D200X_MODEL);
+        }
+
+        #[test]
+        fn reconnect_reuses_the_legacy_d200x_registration_and_leaves_saved_d200_data() {
+            let legacy_id = Uuid::new_v4();
+            let legacy = KnownDevice {
+                model: D200X_MODEL.into(),
+                serial: Some("SN-X".into()),
+                ..known_d200(legacy_id)
+            };
+            let first_profile = profile("Previously offline", FIRST_DOCK);
+            let x_profile = profile("D200X", legacy_id);
+            let mut setup = engine(vec![legacy], vec![first_profile.clone(), x_profile.clone()]);
+            assert_eq!(setup.plug("SN-X", false), legacy_id);
+            assert_eq!(setup.engine.focused(), legacy_id);
+            assert_eq!(setup.engine.docks.ids(), [legacy_id]);
+            assert_eq!(setup.engine.config.profiles, [first_profile, x_profile]);
+            assert_eq!(setup.engine.config.devices.len(), 2);
+        }
+
+        #[test]
+        fn two_units_of_the_same_model_keep_distinct_ids_and_focus_follows_the_connected_unit() {
+            let mut setup = engine(Vec::new(), vec![profile("Desk", FIRST_DOCK)]);
+            assert!(setup.engine.docks.ids().is_empty());
+            let first = setup.plug("SN-A", false);
+            assert_eq!(setup.engine.focused(), first);
+            let second = setup.plug("SN-B", false);
+            assert_ne!(first, second);
+            assert_eq!(setup.engine.docks.ids().len(), 2);
+            assert_eq!(setup.engine.model_of(first).unwrap().id, setup.engine.model_of(second).unwrap().id);
+            assert_eq!(setup.engine.focused(), first);
+            setup.unplug(first);
+            assert_eq!(setup.engine.focused(), second);
+            assert_eq!(setup.engine.config.devices.len(), 2);
+            assert_eq!(setup.plug("SN-A", false), first);
+            assert_eq!(setup.engine.focused(), second);
+            setup.unplug(second);
+            assert_eq!(setup.engine.focused(), first);
+        }
 
         #[test]
         fn the_first_d200_takes_the_first_dock_and_keeps_it_by_its_serial() {

@@ -86,6 +86,12 @@ const mark = computed(() => {
           {{ t('shell.sidebar.devices') }}
         </p>
         <DeviceList v-if="snapshot" />
+        <div v-if="snapshot && !snapshot.connected && snapshot.profiles.length" class="mt-2">
+          <p class="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+            {{ t('shell.docks.offlineProfiles') }}
+          </p>
+          <ProfileList />
+        </div>
 
         <PluginList />
       </div>

@@ -11,6 +11,7 @@ use super::page_archive::{self, Scope};
 use super::protocol::{self, Command, inbound};
 use super::{KEY_COUNT, WIDE_KEY};
 use crate::driver::device::DeviceInfo;
+use crate::driver::{D200X_MODEL, DeviceModel, FIRST_MODEL, catalog};
 use crate::driver::dock::{ControlInputKind, Event, Reporter, Request};
 
 const READ_TIMEOUT_MS: i32 = 20;
@@ -38,8 +39,14 @@ struct Pending {
     keys: BTreeSet<u8>,
 }
 
-/// Talks to one connected D200 until it goes, or until the engine drops its handle.
-pub(in crate::driver) fn run(device: &HidDevice, requests: Receiver<Request>, reporter: &Reporter) {
+/// Talks to one connected Ulanzi dock until it goes or the engine drops its handle.
+pub(in crate::driver) fn run(
+    device: &HidDevice,
+    requests: Receiver<Request>,
+    reporter: &Reporter,
+    model: &'static DeviceModel,
+    hid_serial: Option<&str>,
+) {
     Worker {
         requests,
         events: reporter,
@@ -47,6 +54,8 @@ pub(in crate::driver) fn run(device: &HidDevice, requests: Receiver<Request>, re
         pending: Pending::default(),
         upload_id: 0,
         announced: false,
+        model,
+        hid_serial,
     }
     .session(device);
 }
@@ -58,6 +67,8 @@ struct Worker<'a> {
     pending: Pending,
     upload_id: u64,
     announced: bool,
+    model: &'static DeviceModel,
+    hid_serial: Option<&'a str>,
 }
 
 impl Worker<'_> {
@@ -212,6 +223,9 @@ impl Worker<'_> {
         };
         match message.command {
             inbound::KEY if message.payload.len() >= 4 => {
+                if self.model.id == FIRST_MODEL && protocol::identifies_d200x(&message.payload) {
+                    self.identify(catalog::model(D200X_MODEL).expect("D200X model"));
+                }
                 if let Some(input) = protocol::decode_input(&message.payload) {
                     let lcd_key = input.index < KEY_COUNT || input.index == WIDE_KEY;
                     if lcd_key {
@@ -227,15 +241,25 @@ impl Worker<'_> {
                 }
             }
             // The dock may answer the info request more than once per connection.
-            inbound::DEVICE_INFO if !self.announced => match parse_device_info(&message.payload) {
+            inbound::DEVICE_INFO => match parse_device_info(&message.payload, self.hid_serial) {
                 Some(device_info) => {
-                    self.announced = true;
-                    self.events.send(Event::Connected(device_info));
+                    self.identify(catalog::reported_model(self.model, &device_info.model));
+                    if !self.announced {
+                        self.announced = true;
+                        self.events.send(Event::Connected(device_info));
+                    }
                 }
-                None => warn!("unreadable d200 device info"),
+                None if !self.announced => warn!("unreadable d200 device info"),
+                None => {}
             },
-            inbound::DEVICE_INFO => {}
             other => debug!("ignored d200 message {other:#06x}"),
+        }
+    }
+
+    fn identify(&mut self, model: &'static DeviceModel) {
+        if self.model.id != model.id {
+            self.model = model;
+            self.events.send(Event::ModelIdentified(model));
         }
     }
 
@@ -264,11 +288,11 @@ fn label_style() -> Vec<u8> {
     .expect("label style serializes")
 }
 
-fn parse_device_info(payload: &[u8]) -> Option<DeviceInfo> {
+fn parse_device_info(payload: &[u8], hid_serial: Option<&str>) -> Option<DeviceInfo> {
     #[derive(Deserialize)]
     #[serde(rename_all = "PascalCase")]
     struct Raw {
-        serial_number: String,
+        serial_number: Option<String>,
         device_type: String,
         #[serde(rename = "Dversion")]
         firmware: String,
@@ -277,7 +301,10 @@ fn parse_device_info(payload: &[u8]) -> Option<DeviceInfo> {
     let text = payload.split(|&b| b == 0).next()?;
     let raw: Raw = serde_json::from_slice(text).ok()?;
     Some(DeviceInfo {
-        serial: raw.serial_number,
+        serial: raw.serial_number.as_deref().map(str::trim)
+            .filter(|serial| !serial.is_empty())
+            .unwrap_or_else(|| hid_serial.unwrap_or_default().trim())
+            .to_owned(),
         model: raw.device_type,
         firmware: raw.firmware,
         hardware: raw.hardware_version,
@@ -382,10 +409,41 @@ mod tests {
     }
 
     #[test]
+    fn identifies_the_dial_base_before_forwarding_its_first_event() {
+        let (_dock, requests) = crate::driver::Dock::channel();
+        let (send, received) = std::sync::mpsc::channel();
+        let reporter = Reporter::new(crate::driver::dock::next_connection(), send);
+        let mut worker = Worker {
+            requests,
+            events: &reporter,
+            state: DesiredState::default(),
+            pending: Pending::default(),
+            upload_id: 0,
+            announced: true,
+            model: catalog::model(FIRST_MODEL).unwrap(),
+            hid_serial: None,
+        };
+        let report = [0x7c, 0x7c, 1, 1, 4, 0, 0, 0, 0, 17, 2, 2];
+        worker.handle_inbound(&report);
+        assert!(matches!(received.try_recv().unwrap().event, Event::ModelIdentified(model) if model.id == D200X_MODEL));
+        assert!(matches!(received.try_recv().unwrap().event, Event::ControlInput { index: 17, kind: ControlInputKind::TurnLeft }));
+        worker.handle_inbound(&report);
+        assert!(matches!(received.try_recv().unwrap().event, Event::ControlInput { .. }));
+        assert!(received.try_recv().is_err());
+    }
+
+    #[test]
+    fn uses_hid_serial_when_the_info_reply_has_no_serial() {
+        let payload = br#"{"Dversion":"5.3.6","DeviceType":"D200","HardwareVersion":"SSD210V100"}"#;
+        assert_eq!(parse_device_info(payload, Some("HID-SERIAL")).unwrap().serial, "HID-SERIAL");
+        assert!(parse_device_info(payload, None).unwrap().serial.is_empty());
+    }
+
+    #[test]
     fn parses_device_info_with_padding() {
         let mut payload = br#"{"SerialNumber":"TEST","Dversion":"5.3.6","error":"0","DeviceType":"D200","HardwareVersion":"SSD210V100"}"#.to_vec();
         payload.resize(1014, 0);
-        let parsed = parse_device_info(&payload).unwrap();
+        let parsed = parse_device_info(&payload, Some("HID-FALLBACK")).unwrap();
         assert_eq!(parsed.model, "D200");
         assert_eq!(parsed.firmware, "5.3.6");
         assert_eq!(parsed.serial, "TEST");

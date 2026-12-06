@@ -10,12 +10,14 @@ import { openExternal } from '~/lib/external'
 /** Where users report a dock that does not work as it should. */
 const ISSUES = 'https://github.com/fstechlabs/taurilanzi/issues'
 
+const props = defineProps<{ archived?: boolean }>()
 const { snapshot, modelOf } = useEngine()
 const contextMenu = useContextMenu()
 const route = useRoute()
 const { t } = useI18n()
 
-const devices = computed(() => snapshot.value?.devices ?? [])
+const knownDevices = computed(() => snapshot.value?.devices ?? [])
+const devices = computed(() => knownDevices.value.filter(device => device.connected !== Boolean(props.archived)))
 const error = ref<string | null>(null)
 const naming = ref<{ device: DeviceSummary, name: string } | null>(null)
 const forgetting = ref<DeviceSummary | null>(null)
@@ -33,12 +35,14 @@ async function attempt(work: () => Promise<unknown>, message: string) {
 }
 
 async function focus(device: DeviceSummary) {
-  if (route.path !== '/') {
-    await navigateTo('/')
-  }
-  if (device.id !== snapshot.value?.device_id) {
-    attempt(() => call(commands.focusDevice(device.id)), t('shell.docks.errors.focus'))
-  }
+  await attempt(async () => {
+    if (device.id !== snapshot.value?.device_id) {
+      await call(commands.focusDevice(device.id))
+    }
+    if (route.path !== '/') {
+      await navigateTo('/')
+    }
+  }, t('shell.docks.errors.focus'))
 }
 
 /** Connected docks of a model nobody has tried on the real hardware yet warn about it. */
@@ -55,7 +59,7 @@ function items(device: DeviceSummary): ContextMenuItem[] {
       icon: Trash2,
       destructive: true,
       separated: true,
-      disabled: device.connected || devices.value.length < 2,
+      disabled: device.connected || knownDevices.value.length < 2,
       run: () => { forgetting.value = device },
     },
   ]
@@ -89,7 +93,10 @@ const forgettingOpen = computed({
 </script>
 
 <template>
-  <div class="flex flex-col" role="list" :aria-label="t('shell.sidebar.devices')">
+  <div class="flex flex-col" role="list" :aria-label="t(props.archived ? 'shell.docks.saved' : 'shell.sidebar.devices')">
+    <p v-if="!props.archived && !devices.length" class="px-2 py-2 text-xs text-muted-foreground" role="status" data-dock-waiting>
+      {{ t('shell.docks.waiting') }}
+    </p>
     <div v-for="device in devices" :key="device.id" class="mb-1" role="listitem" :data-dock="device.name">
       <div
         class="group flex cursor-default items-center gap-1.5 rounded px-2 py-1 select-none"
@@ -135,7 +142,7 @@ const forgettingOpen = computed({
           </div>
         </div>
       </div>
-      <ProfileList v-if="device.id === snapshot?.device_id" class="ml-4 border-l border-neutral-800 pl-2" />
+      <ProfileList v-if="!props.archived && device.id === snapshot?.device_id" class="ml-4 border-l border-neutral-800 pl-2" />
     </div>
     <p v-if="error" class="px-2 py-1 text-xs text-destructive">
       {{ error }}

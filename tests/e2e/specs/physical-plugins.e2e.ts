@@ -5,7 +5,6 @@ import { button, clickOn, engine, homePage, saved, state } from '../helpers'
 
 const PLUGIN = 'com.taurilanzi.e2e.counter'
 const FIXTURE = join(import.meta.dirname, '..', 'fixtures', 'com.taurilanzi.e2e.ulanziPlugin')
-const DOCK = 'Ulanzi D200X (VIRTUAL-1)'
 
 async function selectControl(index: number) {
   const home = homePage(await state())
@@ -31,10 +30,9 @@ async function add(event: string, action: 'count' | 'dial') {
 
 describe('plugins on D200X physical events', () => {
   it('shows installed plugin categories and saves bindings in the selected event lists', async () => {
-    const dock = $(`[data-dock="${DOCK}"] span[title="${DOCK}"]`)
-    await dock.waitForDisplayed()
-    await clickOn(dock)
     await $('[data-dock-model="ulanzi.d200x"]').waitForDisplayed()
+    const snapshot = await state()
+    expect(snapshot.devices.find(dock => dock.id === snapshot.device_id)?.model).toBe('ulanzi.d200x')
     await engine('install_plugin', { path: FIXTURE })
     await browser.waitUntil(async () => (await engine<PluginCatalog>('plugin_catalog')).plugins
       .some(plugin => plugin.id === PLUGIN && plugin.connected))

@@ -70,6 +70,11 @@ pub fn decode_input(payload: &[u8]) -> Option<Input> {
     Some(Input { index, kind })
 }
 
+/// Only the documented control reports distinguish a D200X from an ambiguous D200.
+pub(super) fn identifies_d200x(payload: &[u8]) -> bool {
+    matches!(payload, [_, 15..=16, 1, 0..=1, ..] | [_, 17..=19, 2, 0..=3, ..])
+}
+
 /// Parses a report read from the device. The dock always sends single-report messages.
 pub fn decode(report: &[u8]) -> Option<Inbound> {
     if report.len() < HEADER_SIZE || report[..2] != MAGIC {
@@ -148,6 +153,26 @@ mod tests {
     fn decodes_d200_key_press_and_release() {
         assert_eq!(decode_input(&[0, 12, 1, 1]), Some(Input { index: 12, kind: InputKind::Press }));
         assert_eq!(decode_input(&[0, 12, 1, 0]), Some(Input { index: 12, kind: InputKind::Release }));
+    }
+
+    #[test]
+    fn only_documented_extra_controls_identify_d200x() {
+        for index in 0..=13 {
+            assert!(!identifies_d200x(&[0, index, 1, 1]));
+        }
+        for index in 15..=16 {
+            assert!(identifies_d200x(&[0, index, 1, 1]));
+            assert!(!identifies_d200x(&[0, index, 2, 2]));
+        }
+        for index in 17..=19 {
+            for state in 0..=3 {
+                assert!(identifies_d200x(&[0, index, 2, state]));
+            }
+            assert!(!identifies_d200x(&[0, index, 1, 1]));
+            assert!(!identifies_d200x(&[0, index, 2, 255]));
+        }
+        assert!(!identifies_d200x(&[0, 14, 2, 1]));
+        assert!(!identifies_d200x(&[0, 19, 2]));
     }
 
     #[test]

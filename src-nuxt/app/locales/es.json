@@ -1479,10 +1479,7 @@
     "general": {
       "language": "Idioma",
       "languageHint": "El de la app y el de los textos que dibuja en las teclas.",
-      "system": "El del sistema",
-      "dockModel": "Modelo Ulanzi",
-      "dockModelHint": "Elige D200X si el dispositivo tiene la base con encoders D200X.",
-      "dockModelRestart": "Reinicia la aplicación para aplicar el modelo seleccionado."
+      "system": "El del sistema"
     },
     "title": "Ajustes",
     "saveFailed": "No se pudieron guardar los ajustes.",
@@ -1713,6 +1710,10 @@
       }
     },
     "docks": {
+      "waiting": "Esperando un dock USB",
+      "saved": "Docks guardados sin conexión",
+      "offlineProfiles": "Perfiles sin conexión",
+      "identifyD200X": "Si conectaste un D200X, gira un dial o pulsa un botón de la base para identificarlo.",
       "options": "Opciones de {name}",
       "rename": "Renombrar",
       "renameTitle": "Renombrar el dock",

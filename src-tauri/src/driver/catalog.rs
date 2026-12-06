@@ -9,6 +9,7 @@ static MODELS: LazyLock<Vec<DeviceModel>> = LazyLock::new(|| vec![ulanzi::models
 
 /// The model every configuration had before the app knew of others.
 pub const FIRST_MODEL: &str = "ulanzi.d200";
+pub const D200X_MODEL: &str = "ulanzi.d200x";
 
 pub fn models() -> &'static [DeviceModel] {
     &MODELS
@@ -25,14 +26,18 @@ pub fn matching(vendor_id: u16, product_id: u16, interface: i32) -> Option<&'sta
         .find(|m| m.matches(vendor_id, product_id, interface))
 }
 
-/// Resolve a USB device when the user has explicitly selected a model for an ambiguous identity.
-pub fn matching_selected(vendor_id: u16, product_id: u16, interface: i32, selected: &str) -> Option<&'static DeviceModel> {
-    let matches: Vec<_> = MODELS.iter().filter(|m| m.matches(vendor_id, product_id, interface)).collect();
-    match matches.as_slice() {
-        [only] => Some(*only),
-        [] => None,
-        _ => model(selected).filter(|m| m.matches(vendor_id, product_id, interface)),
+/// Both layouts can belong to the same physical unit.
+pub fn identity_model(id: &str) -> &str {
+    if id == D200X_MODEL { FIRST_MODEL } else { id }
+}
+
+pub(super) fn reported_model(default: &'static DeviceModel, label: &str) -> &'static DeviceModel {
+    if default.id == FIRST_MODEL
+        && (label.trim().eq_ignore_ascii_case("D200X") || label.trim().eq_ignore_ascii_case("Ulanzi D200X"))
+    {
+        return model(D200X_MODEL).expect("D200X model");
     }
+    default
 }
 
 #[cfg(test)]
@@ -57,9 +62,18 @@ mod tests {
             }
         }
         assert!(model(FIRST_MODEL).is_some());
-        assert_eq!(matching_selected(0x2207, 0x0019, 0, "ulanzi.d200x").unwrap().id, "ulanzi.d200x");
-        assert_eq!(matching_selected(0x2207, 0x0019, 0, "ulanzi.d200").unwrap().id, "ulanzi.d200");
         assert_eq!(matching(0x2207, 0x0019, 0).unwrap().id, "ulanzi.d200");
+    }
+
+    #[test]
+    fn shared_usb_id_and_a_generic_label_leave_the_model_ambiguous() {
+        let initial = matching(0x2207, 0x0019, 0).unwrap();
+        for label in ["D200", "ulanzi", "SSD210V100", ""] {
+            assert_eq!(reported_model(initial, label).id, FIRST_MODEL);
+        }
+        assert_eq!(reported_model(initial, "D200X").id, D200X_MODEL);
+        assert_eq!(reported_model(initial, "Ulanzi D200X").id, D200X_MODEL);
+        assert!(matching(0x18d1, 0xd002, 0).is_none());
     }
 
     #[test]

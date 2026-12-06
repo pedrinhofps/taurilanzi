@@ -1479,10 +1479,7 @@
     "general": {
       "language": "Language",
       "languageHint": "For the app and the texts it draws on the keys.",
-      "system": "The system's",
-      "dockModel": "Ulanzi model",
-      "dockModelHint": "Choose D200X when the device has the D200X encoder base.",
-      "dockModelRestart": "Restart the app for this model choice to take effect."
+      "system": "The system's"
     },
     "title": "Settings",
     "saveFailed": "The settings could not be saved.",
@@ -1713,6 +1710,10 @@
       }
     },
     "docks": {
+      "waiting": "Waiting for a USB dock",
+      "saved": "Saved docks that are offline",
+      "offlineProfiles": "Offline profiles",
+      "identifyD200X": "If you connected a D200X, turn an encoder or press a button on its base to identify it.",
       "options": "Options of {name}",
       "rename": "Rename",
       "renameTitle": "Rename the dock",

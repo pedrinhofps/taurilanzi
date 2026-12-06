@@ -18,14 +18,14 @@ use super::ulanzi;
 const SCAN_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Watches for docks on a thread of its own until nobody listens to `events`.
-pub fn watch(events: Sender<DockEvent>, selected_model: String) -> std::io::Result<()> {
+pub fn watch(events: Sender<DockEvent>) -> std::io::Result<()> {
     thread::Builder::new()
         .name("docks".into())
-        .spawn(move || scan(events, selected_model))
+        .spawn(move || scan(events))
         .map(|_| ())
 }
 
-fn scan(events: Sender<DockEvent>, selected_model: String) {
+fn scan(events: Sender<DockEvent>) {
     let mut api = match HidApi::new() {
         Ok(api) => api,
         Err(err) => {
@@ -41,11 +41,12 @@ fn scan(events: Sender<DockEvent>, selected_model: String) {
         let found: Vec<_> = api
             .device_list()
             .filter_map(|info| {
-                catalog::matching_selected(info.vendor_id(), info.product_id(), info.interface_number(), &selected_model)
+                catalog::matching(info.vendor_id(), info.product_id(), info.interface_number())
                     .map(|model| (model, info.path().to_owned(), info.clone()))
             })
             .collect();
         for (model, path, info) in found {
+            let model = catalog::reported_model(model, info.product_string().unwrap_or_default());
             if lock(&open).contains(&path) {
                 continue;
             }
@@ -56,6 +57,7 @@ fn scan(events: Sender<DockEvent>, selected_model: String) {
                     continue;
                 }
             };
+            let hid_serial = info.serial_number().map(str::to_owned);
             let reporter = Reporter::new(next_connection(), events.clone());
             let (dock, requests) = Dock::channel();
             let attached = Event::Attached {
@@ -73,7 +75,7 @@ fn scan(events: Sender<DockEvent>, selected_model: String) {
                 .name(format!("dock-{}", reporter.connection))
                 .spawn(move || {
                     match model.family {
-                        Family::Ulanzi => ulanzi::run(&device, requests, &reporter),
+                        Family::Ulanzi => ulanzi::run(&device, requests, &reporter, model, hid_serial.as_deref()),
                     }
                     reporter.send(Event::Disconnected);
                     info!("{} disconnected", model.name);

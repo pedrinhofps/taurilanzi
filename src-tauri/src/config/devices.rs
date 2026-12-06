@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::model::{Config, DeviceSettings, Profile};
-use crate::driver::FIRST_MODEL;
+use crate::driver::{FIRST_MODEL, identity_model};
 
 /// The D200 the app drove before it knew of several docks, which every older configuration had.
 /// The same on every computer, so their profiles agree on whose they are before it connects.
@@ -32,10 +32,9 @@ pub fn first_dock() -> Uuid {
     FIRST_DOCK
 }
 
-/// The id of a unit of a model by its serial number: the same on every computer, so one dock met
-/// on two of them before they synced is still one dock.
+/// A unit has the same id on each computer, even if they identified its layout at different times.
 pub fn dock_id(model: &str, serial: &str) -> Uuid {
-    hashed(&[b"taurilanzi-dock", model.as_bytes(), serial.as_bytes()])
+    hashed(&[b"taurilanzi-dock", identity_model(model).as_bytes(), serial.as_bytes()])
 }
 
 /// An id that follows from two others, the same on every computer: what a dock makes of something

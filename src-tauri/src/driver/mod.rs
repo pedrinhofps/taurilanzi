@@ -6,7 +6,7 @@ pub mod ulanzi;
 mod virtual_dock;
 mod watcher;
 
-pub use catalog::{FIRST_MODEL, model, models};
+pub use catalog::{D200X_MODEL, FIRST_MODEL, identity_model, model, models};
 pub use device::DeviceInfo;
 pub use dock::{ConnectionId, ControlInputKind, Dock, DockEvent, Event};
 pub use model::{ControlKind, DeviceModel, Size};

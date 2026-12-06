@@ -31,19 +31,18 @@ async function transfer(profile: string) {
 }
 
 describe('several docks', () => {
-  it('lists every dock it knows, connected or not', async () => {
+  it('lists only connected docks in the sidebar and retains the offline registration', async () => {
     await until(async () => (await state()).devices.length === 2, 'the virtual dock did not connect')
-    await expect(dock(FIRST).$('[data-dock-connected="false"]')).toBeExisting()
+    await expect($(`aside [data-dock="${FIRST}"]`)).not.toBeExisting()
+    expect((await device(FIRST)).connected).toBe(false)
     await expect(dock(VIRTUAL).$('[data-dock-connected="true"]')).toBeExisting()
     await expect($('[data-dock-untested]')).not.toBeExisting()
   })
 
-  it('shows the profiles of the dock chosen in the sidebar', async () => {
+  it('automatically shows the only connected dock and its profiles', async () => {
     const first = await device(FIRST)
     const other = await device(VIRTUAL)
-    expect((await state()).device_id).toBe(first.id)
-    await clickOn(dock(VIRTUAL).$(`span[title="${VIRTUAL}"]`))
-    await until(async () => (await state()).device_id === other.id, 'the other dock was not shown')
+    await until(async () => (await state()).device_id === other.id, 'the connected dock was not shown')
     const snapshot = await state()
     expect(snapshot.profiles.map(p => p.id)).toEqual([other.active_profile])
     expect(other.active_profile).not.toBe(first.active_profile)
@@ -93,6 +92,8 @@ describe('several docks', () => {
     await expect(menuItem('Olvidar este dock…')).toBeDisabled()
     await browser.keys('Escape')
 
+    await $('aside a[href="/settings"]').click()
+    await $('//*[@role="tab"][normalize-space()="Dock"]').click()
     await clickOn(button(`Opciones de ${FIRST}`))
     await menuItem('Olvidar este dock…').click()
     const confirm = $('[data-dock-forget]')

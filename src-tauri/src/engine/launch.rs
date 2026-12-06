@@ -133,7 +133,7 @@ pub fn start(launch: Launch) -> Result<Running, LaunchError> {
         {
             log::warn!("could not watch the screen lock: {err}");
         }
-        driver::watch(found.clone(), config.preferences.selected_ulanzi_model().to_owned())?;
+        driver::watch(found.clone())?;
     } else {
         info!("running without the docks");
     }
