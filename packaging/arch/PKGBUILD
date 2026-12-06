@@ -1,7 +1,7 @@
 # Local package. Run makepkg from this directory in a Taurilanzi checkout.
 pkgname=taurilanzi-d200x
 pkgver=0.3.0beta
-pkgrel=2
+pkgrel=3
 pkgdesc='Taurilanzi for Ulanzi stream docks, including the D200X'
 arch=('x86_64')
 url='https://github.com/fstechlabs/taurilanzi'

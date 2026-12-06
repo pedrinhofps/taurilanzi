@@ -2,14 +2,12 @@
 
 ## Objetivo e ambiente
 
-The user validated the D200X on CachyOS with 18/18 physical checks on the native package, 16/16 on the AppImage and 19/19 E2E suites on rerun. The next milestone is the experimental Windows x64 installer and physical D200X testing on a separate Windows PC. A second tester will check the original D200 on CachyOS.
+The D200X passed 18/18 physical checks with the native CachyOS package, 16/16 with its AppImage and 31/31 on Windows. The 19 E2E suites passed on rerun. Another tester validated the original D200 on CachyOS, including sync. The settings and custom screensaver fixes below still need physical validation.
 
 ## Git e árvore de trabalho
 
-- Branch `feat/d200x-native`, baseada em `origin/feat/multi-device` (`d4f35b9`).
-- `dafeeac` (`v0.1.0-d200x-alpha`) implementou o suporte nativo, os controles físicos e os plugins nesses controles.
-- `043dbf8` (`v0.2.0-d200x-alpha`) implementou detecção automática e gerenciamento dos dispositivos conectados.
-- `5988a40` (`v0.3.0-d200x-beta`, `backup/d200x-beta`) is the UI and localization checkpoint. `9752acd` adds the validated Linux packaging and the engine startup and LCD rendering fixes.
+- Branch `build/d200x-windows`, based on `d4f35b9`.
+- The rebased checkpoints are `41fdf31` for native D200X, `071cbd5` for detection, `dfc47da` for UI and pt-BR, `35bbafe` for Linux packaging and `bfc8f0b` for the Windows installer. The first four were rewritten for author privacy with identical trees. Existing local tags and backups retain their original history.
 
 ## Arquitetura e decisões
 
@@ -44,11 +42,17 @@ The user validated the D200X on CachyOS with 18/18 physical checks on the native
 
 - `bun scripts/build-app.ts --d200x-windows --target x86_64-pc-windows-msvc` runs on Windows x64 and builds an unsigned current-user NSIS installer after fetching the pinned runtimes. The app remains **Taurilanzi**. Windows installer entries and shortcuts use **Taurilanzi D200X Beta** to avoid collisions with upstream. The beta opts out of `streamdeck:` registration.
 - On the user's fork, push to `build/d200x-windows` to trigger the workflow. Manual dispatch is available once the workflow exists on the fork's default branch. Download the installer and SHA-256 from the run within 14 days. [PACKAGING.md](PACKAGING.md#experimental-windows-x64-installer)
-- The first Windows workflow run and physical validation are pending. Check the Windows runtimes, D200X identification and event bindings, and install/uninstall coexistence with the official app. [Windows validation checklist](PACKAGING.md#coexistence-and-physical-validation)
+- Windows Actions run `47680109011` passed typecheck, frontend and Rust tests, Clippy, NSIS packaging and artifact upload. The physical checklist covered both bundled runtimes, the Property Inspector, Spotify, sync, shortcuts, volume, persistence, startup, LCDs and all base controls. A D200X with ambiguous first identification could still need one base input on Windows.
+
+## Findings from physical testing
+
+- **BUG-001.** Reselecting a cropped screensaver could put a nested Vue proxy into the draft. The old shallow unwrap left it in the object passed to `structuredClone`, which failed before IPC. Settings now copy nested IPC values and retain the original asset, edited asset and crop.
+- **BUG-002.** A high-detail panel PNG reproduced a preexisting archive alignment failure in `d4f35b9`. Archive preparation could block the USB worker and return through the same path as a HID write error, causing a logical disconnect. New imports become active on Apply. Firmware archives are prepared off the USB thread. The app skips impossible alignments and can send LCD images separately if the full archive cannot be streamed. A picture with no safe whole-panel archive still uses the previous firmware image when the app is away.
+- **OBS-002.** The reported Windows reconnects remain unclassified. For the next reproduction, correlate the timestamp with the app's archive, HID read/write and reconnect messages and with Windows device events. Use a known-good cable and record whether each drop occurred on Apply, on trying or locking, or while idle. Keep raw logs and device identifiers private.
 
 ## Limitações e próximos passos
 
-- Uma D200X ambígua e sem cadastro precisa de um primeiro evento da base. Sem serial único e estável, a associação na reconexão não é garantida. Um `DeviceInfo` genérico não sinaliza a remoção posterior da base. A compatibilidade com a D200 original deve continuar coberta por regressões. Este handoff não registra nova validação física com a D200.
+- An unknown D200X with an ambiguous label needs one base input. A unique stable serial is needed to reuse that identification after reconnection. A generic `DeviceInfo` reply does not identify subsequent removal of the base.
 - Plugins de terceiros traduzem suas próprias interfaces. A página de conta na nuvem usa inglês para pt-BR. O inspector trata arquivo ausente, falhas detectáveis e timeout, com visibilidade limitada sobre erros internos de iframes de outra origem.
 
 ## Documentação de referência

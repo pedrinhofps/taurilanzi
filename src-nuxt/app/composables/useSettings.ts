@@ -1,16 +1,13 @@
 import { commands } from '~/ipc/bindings'
 import type { DeviceSettings, Settings } from '~/types/engine'
 import { reasonOf } from '~/lib/errors'
+import { copySettings } from '~/lib/settings-draft'
 
 const SAVE_MS = 400
 
-function copy<T>(value: T): T {
-  return structuredClone(toRaw(value))
-}
-
 /** One group of settings, edited in place and saved a moment after the last change. Settings
  * stay out of undo, like the brightness. */
-function editable<T extends object>(
+function editable<T extends Settings | DeviceSettings>(
   stored: () => T | undefined,
   save: (value: T, owner?: string) => Promise<unknown>,
   scope: () => string | undefined = () => undefined,
@@ -27,10 +24,10 @@ function editable<T extends object>(
       // Hotplug can change focus with a brightness edit still waiting for its timer.
       void flush()
       owner = nextOwner
-      value.value = incoming ? copy(incoming) : null
+      value.value = incoming ? copySettings(incoming) : null
     }
     else if (incoming && !pending) {
-      value.value = copy(incoming)
+      value.value = copySettings(incoming)
     }
   }, { immediate: true, deep: true })
 
@@ -41,7 +38,7 @@ function editable<T extends object>(
     }
     pending = false
     try {
-      await save(copy(value.value), owner)
+      await save(copySettings(value.value), owner)
       failed.value = null
     }
     catch (err) {

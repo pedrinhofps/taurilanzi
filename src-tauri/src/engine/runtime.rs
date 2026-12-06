@@ -65,7 +65,7 @@ pub struct Engine {
     last_prune: Option<Instant>,
     /// The screensaver picture last drawn, and for which choice and model.
     pub(super) screensaver_drawn: Option<(ScreensaverImage, &'static str, Pixmap)>,
-    /// Bumped for every copy of the screensaver sent to the dock, so a slow, older one is dropped.
+    /// Bumped when the screensaver image changes, so a slow, older render is dropped.
     pub(super) screensaver_uploads: Arc<AtomicU64>,
     /// Which profile each dock shows as apps come to the front. Runtime state, like the path.
     pub(super) app_profiles: BTreeMap<Uuid, AppProfiles>,

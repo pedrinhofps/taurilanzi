@@ -17,7 +17,7 @@ use super::gestures::Timing;
 use super::runtime::Engine;
 use super::screen::{Change, Press, Rules};
 use crate::config::{Preferences, ScreensaverImage};
-use crate::driver::DeviceModel;
+use crate::driver::{DeviceModel, ScreensaverUpload};
 use crate::screensaver::{self, Source};
 
 pub(super) fn timing(preferences: &Preferences) -> Timing {
@@ -182,20 +182,25 @@ impl Engine {
         let Some(source) = self.screensaver_source() else {
             return;
         };
-        let (dock, panel) = (session.dock.clone(), session.model.panel);
+        let (dock, model) = (session.dock.clone(), session.model);
         let uploads = Arc::clone(&self.screensaver_uploads);
-        let mine = uploads.fetch_add(1, Ordering::SeqCst) + 1;
+        let mine = uploads.load(Ordering::SeqCst);
         let spawned = thread::Builder::new()
             .name("screensaver".into())
             .spawn(move || {
-                let png = screensaver::draw(&source, panel, 1.0)
-                    .and_then(|panel| panel.encode_png().ok());
-                match png {
-                    Some(png) if uploads.load(Ordering::SeqCst) == mine => {
-                        dock.set_screensaver(png)
+                let Some(panel) = screensaver::draw(&source, model.panel, 1.0) else {
+                    warn!("could not draw the screensaver image");
+                    return;
+                };
+                let upload = panel
+                    .encode_png()
+                    .map_err(anyhow::Error::from)
+                    .and_then(|png| ScreensaverUpload::prepare(model, &png));
+                if uploads.load(Ordering::SeqCst) == mine {
+                    match upload {
+                        Ok(upload) => dock.set_screensaver(upload),
+                        Err(err) => warn!("could not prepare the firmware screensaver: {err}"),
                     }
-                    Some(_) => {}
-                    None => warn!("could not draw the screensaver image"),
                 }
             });
         if let Err(err) = spawned {
@@ -222,6 +227,9 @@ impl Engine {
         let new_image = after.image != before.image;
         let new_brightness = after.brightness != before.brightness;
         let rules = self.rules();
+        if new_image {
+            self.screensaver_uploads.fetch_add(1, Ordering::SeqCst);
+        }
         for device in self.docks.ids() {
             if new_image {
                 self.store_screensaver(device);

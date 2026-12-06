@@ -3,6 +3,7 @@ use std::io::{Cursor, Write};
 
 use serde_json::{Map, Value, json};
 use zip::CompressionMethod;
+use zip::ZipArchive;
 use zip::write::{SimpleFileOptions, ZipWriter};
 
 use super::protocol::{HEADER_SIZE, REPORT_SIZE};
@@ -64,24 +65,54 @@ pub fn build(
     }
     let manifest = serde_json::to_vec(&Value::Object(manifest)).expect("manifest serializes");
 
-    for padding in 0..MAX_PADDING {
-        let zip = write_zip(&files, &manifest, padding)?;
-        if is_stream_safe(&zip) {
-            return Ok(zip);
-        }
-    }
-    Err(ArchiveError::Unsafe)
+    with_padding(MAX_PADDING, |padding| write_zip(&files, &manifest, padding))
 }
 
 /// The screensaver ZIP: a single PNG of the whole panel, as the firmware expects. With no room
 /// for a padding entry, the length of the file name shifts the bytes instead.
 pub fn screensaver(png: &[u8]) -> Result<Vec<u8>, ArchiveError> {
     let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    for padding in 0..MAX_NAME_PADDING {
+    with_padding(MAX_NAME_PADDING, |padding| {
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
         zip.start_file(format!("screensaver{}.png", "_".repeat(padding)), deflated)?;
         zip.write_all(png)?;
-        let zip = zip.finish()?.into_inner();
+        Ok(zip.finish()?.into_inner())
+    })
+}
+
+fn with_padding(
+    limit: usize,
+    write: impl Fn(usize) -> Result<Vec<u8>, ArchiveError>,
+) -> Result<Vec<u8>, ArchiveError> {
+    let first = write(0)?;
+    if is_stream_safe(&first) {
+        return Ok(first);
+    }
+
+    // Padding shifts the compressed data unchanged. Reject impossible alignments before
+    // recompressing, then check the whole ZIP because the headers also change.
+    let mut possible = [true; REPORT_SIZE];
+    let mut archive = ZipArchive::new(Cursor::new(&first))?;
+    for index in 0..archive.len() {
+        let file = archive.by_index_raw(index)?;
+        let Some(start) = file.data_start().map(|start| start as usize) else {
+            return Err(zip::result::ZipError::InvalidArchive("missing entry data".into()).into());
+        };
+        let data = &first[start..start + file.compressed_size() as usize];
+        for (shift, possible) in possible.iter_mut().enumerate().take(limit) {
+            if *possible {
+                let report_offset = (HEADER_SIZE + start + shift) % REPORT_SIZE;
+                let first_boundary = (REPORT_SIZE - report_offset) % REPORT_SIZE;
+                *possible = data
+                    .iter()
+                    .skip(first_boundary)
+                    .step_by(REPORT_SIZE)
+                    .all(|byte| !FORBIDDEN_BOUNDARY_BYTES.contains(byte));
+            }
+        }
+    }
+    for padding in (1..limit).filter(|padding| possible[padding % REPORT_SIZE]) {
+        let zip = write(padding)?;
         if is_stream_safe(&zip) {
             return Ok(zip);
         }

@@ -2,16 +2,19 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
+use anyhow::Context;
 use hidapi::HidDevice;
 use log::{debug, warn};
 use serde::Deserialize;
 use serde_json::json;
 
-use super::page_archive::{self, Scope};
+use super::page_archive::{self, ArchiveError, Scope};
 use super::protocol::{self, Command, inbound};
 use super::{KEY_COUNT, WIDE_KEY};
 use crate::driver::device::DeviceInfo;
-use crate::driver::dock::{ControlInputKind, Event, Reporter, Request, UsbProblem};
+use crate::driver::dock::{
+    ControlInputKind, Event, Reporter, Request, ScreensaverUpload, UsbProblem,
+};
 use crate::driver::{D200X_MODEL, DeviceModel, FIRST_MODEL, catalog};
 
 const READ_TIMEOUT_MS: i32 = 20;
@@ -28,14 +31,13 @@ struct DesiredState {
     brightness: Option<u8>,
     sleep_minutes: Option<u32>,
     images: BTreeMap<u8, Vec<u8>>,
-    screensaver: Option<Vec<u8>>,
+    screensaver: Option<ScreensaverUpload>,
 }
 
 #[derive(Default)]
 struct Pending {
     brightness: bool,
     sleep: bool,
-    screensaver: bool,
     full_page: bool,
     keys: BTreeSet<u8>,
 }
@@ -133,8 +135,8 @@ impl Worker<'_> {
                 last_keep_alive = Instant::now();
             }
 
-            if let Err(err) = self.flush(device) {
-                warn!("d200 write failed: {err}");
+            if let Err(err) = self.flush(|command, payload| write(device, command, payload)) {
+                warn!("d200 write failed: {err:#}");
                 self.events
                     .send(Event::UsbProblem(UsbProblem::Communication));
                 return;
@@ -167,42 +169,35 @@ impl Worker<'_> {
                 self.pending.full_page = true;
                 self.pending.keys.clear();
             }
-            Request::Screensaver(png) => {
-                self.state.screensaver = Some(png);
-                self.pending.screensaver = true;
+            Request::Screensaver(upload) => {
+                self.state.screensaver = Some(upload);
             }
         }
     }
 
-    fn flush(&mut self, device: &HidDevice) -> anyhow::Result<()> {
+    fn flush(
+        &mut self,
+        mut send: impl FnMut(Command, &[u8]) -> anyhow::Result<()>,
+    ) -> anyhow::Result<()> {
         if std::mem::take(&mut self.pending.brightness)
             && let Some(percent) = self.state.brightness
         {
-            write(device, Command::Brightness, percent.to_string().as_bytes())?;
+            send(Command::Brightness, percent.to_string().as_bytes())?;
         }
         if std::mem::take(&mut self.pending.sleep)
             && let Some(minutes) = self.state.sleep_minutes
         {
-            write(
-                device,
-                Command::SleepMinutes,
-                minutes.to_string().as_bytes(),
-            )?;
+            send(Command::SleepMinutes, minutes.to_string().as_bytes())?;
         }
-        if std::mem::take(&mut self.pending.screensaver)
-            && let Some(png) = &self.state.screensaver
-        {
-            let zip = page_archive::screensaver(png)?;
+        if let Some(ScreensaverUpload(zip)) = self.state.screensaver.take() {
             debug!("d200 screensaver, {} bytes", zip.len());
-            write(device, Command::Screensaver, &zip)?;
+            send(Command::Screensaver, &zip)?;
         }
         if std::mem::take(&mut self.pending.full_page) {
             self.pending.keys.clear();
             let upload_id = self.next_upload_id();
-            let zip = page_archive::build(&self.state.images, Scope::Full, upload_id)?;
-            debug!("d200 full page, {} bytes", zip.len());
-            write(device, Command::FullPage, &zip)?;
-            write(device, Command::WideKeyData, WIDE_KEY_BACKGROUND)?;
+            send_page(&mut send, &self.state.images, Scope::Full, upload_id)?;
+            send(Command::WideKeyData, WIDE_KEY_BACKGROUND)?;
         } else if !self.pending.keys.is_empty() {
             let keys = std::mem::take(&mut self.pending.keys);
             let images: BTreeMap<u8, Vec<u8>> = keys
@@ -215,13 +210,7 @@ impl Worker<'_> {
                 })
                 .collect();
             if !images.is_empty() {
-                let zip = page_archive::build(&images, Scope::Partial, self.next_upload_id())?;
-                debug!(
-                    "d200 partial page, {} keys, {} bytes",
-                    images.len(),
-                    zip.len()
-                );
-                write(device, Command::PartialPage, &zip)?;
+                send_page(&mut send, &images, Scope::Partial, self.next_upload_id())?;
             }
         }
         Ok(())
@@ -298,9 +287,64 @@ impl Worker<'_> {
     }
 }
 
+fn send_page(
+    send: &mut impl FnMut(Command, &[u8]) -> anyhow::Result<()>,
+    images: &BTreeMap<u8, Vec<u8>>,
+    scope: Scope,
+    upload_id: u64,
+) -> anyhow::Result<()> {
+    let command = match scope {
+        Scope::Full => Command::FullPage,
+        Scope::Partial => Command::PartialPage,
+    };
+    let archive = page_archive::build(images, scope, upload_id);
+    if matches!(&archive, Err(ArchiveError::Unsafe)) && images.len() > 1 {
+        // The same LCD images may have safe alignments individually. Clearing first preserves
+        // the full-page behavior for any keys that have no image.
+        debug!("d200 {scope:?} page has no safe archive alignment, sending keys separately");
+        if scope == Scope::Full {
+            send_archive(
+                send,
+                Command::FullPage,
+                page_archive::build(&BTreeMap::new(), Scope::Full, upload_id),
+            )?;
+        }
+        for (&index, png) in images.range(..=WIDE_KEY) {
+            let key = BTreeMap::from([(index, png.clone())]);
+            send_archive(
+                send,
+                Command::PartialPage,
+                page_archive::build(&key, Scope::Partial, upload_id),
+            )?;
+        }
+        return Ok(());
+    }
+    send_archive(send, command, archive)
+}
+
+fn send_archive(
+    send: &mut impl FnMut(Command, &[u8]) -> anyhow::Result<()>,
+    command: Command,
+    archive: Result<Vec<u8>, ArchiveError>,
+) -> anyhow::Result<()> {
+    match archive {
+        Ok(zip) => {
+            debug!("d200 {command:?}, {} bytes", zip.len());
+            send(command, &zip)
+        }
+        Err(err) => {
+            warn!("could not prepare d200 {command:?} archive: {err}");
+            Ok(())
+        }
+    }
+}
+
 fn write(device: &HidDevice, command: Command, payload: &[u8]) -> anyhow::Result<()> {
-    for report in protocol::encode(command, payload) {
-        device.write(&report)?;
+    let reports = protocol::encode(command, payload);
+    for (index, report) in reports.iter().enumerate() {
+        device
+            .write(report)
+            .with_context(|| format!("{command:?} report {} of {}", index + 1, reports.len(),))?;
     }
     Ok(())
 }
@@ -345,10 +389,72 @@ fn parse_device_info(payload: &[u8], hid_serial: Option<&str>) -> Option<DeviceI
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Cursor, Read};
+
     use hidapi::HidApi;
+    use resvg::tiny_skia::Pixmap;
 
     use super::*;
     use crate::driver::ulanzi::{DATA_INTERFACE, PRODUCT_ID, VENDOR_ID};
+
+    #[test]
+    fn detailed_screensaver_sends_lcd_images_separately_when_full_archive_is_unsafe() {
+        let model = catalog::model(D200X_MODEL).unwrap();
+        let mut panel = Pixmap::new(model.panel.width, model.panel.height).unwrap();
+        let mut seed = 42u32;
+        for pixel in panel.data_mut().as_chunks_mut::<4>().0 {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            let [r, g, b, _] = seed.to_le_bytes();
+            pixel.copy_from_slice(&[r, g, b, 255]);
+        }
+        assert!(matches!(
+            page_archive::screensaver(&panel.encode_png().unwrap()),
+            Err(ArchiveError::Unsafe)
+        ));
+
+        let images = crate::screensaver::keys(model, &panel);
+        assert!(matches!(
+            page_archive::build(&images, Scope::Full, 1),
+            Err(ArchiveError::Unsafe)
+        ));
+        let mut sent = Vec::new();
+        send_page(
+            &mut |command, zip| {
+                assert!(page_archive::is_stream_safe(zip));
+                sent.push((command, zip.to_vec()));
+                Ok(())
+            },
+            &images,
+            Scope::Full,
+            1,
+        )
+        .unwrap();
+
+        assert_eq!(sent.first().unwrap().0, Command::FullPage);
+        assert_eq!(sent.len(), 15);
+        for (index, (command, zip)) in sent.into_iter().skip(1).enumerate() {
+            assert_eq!(command, Command::PartialPage);
+            let mut archive = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
+            let mut png = Vec::new();
+            archive
+                .by_name(&format!("Images/1_{index}.png"))
+                .unwrap()
+                .read_to_end(&mut png)
+                .unwrap();
+            assert_eq!(png, images[&(index as u8)]);
+        }
+    }
+
+    #[test]
+    fn archive_failures_do_not_become_usb_errors_but_failed_writes_do() {
+        let mut send = |_, _: &[u8]| anyhow::bail!("test HID error");
+        assert!(send_archive(&mut send, Command::FullPage, Err(ArchiveError::Unsafe)).is_ok());
+        let zip = page_archive::build(&BTreeMap::new(), Scope::Full, 1);
+        let err = send_archive(&mut send, Command::FullPage, zip).unwrap_err();
+        assert_eq!(err.to_string(), "test HID error");
+    }
 
     fn open(api: &mut HidApi) -> Option<HidDevice> {
         api.refresh_devices().ok()?;

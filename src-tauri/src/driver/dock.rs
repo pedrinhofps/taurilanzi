@@ -8,7 +8,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use log::warn;
 
 use super::device::DeviceInfo;
-use super::model::DeviceModel;
+use super::model::{DeviceModel, Family};
 
 /// One device plugged in, from the moment it is found until it goes; the same device plugged
 /// in again is another connection.
@@ -25,7 +25,18 @@ pub(super) enum Request {
     SleepMinutes(u32),
     SetKeys(BTreeMap<u8, Vec<u8>>),
     ReplacePage(BTreeMap<u8, Vec<u8>>),
-    Screensaver(Vec<u8>),
+    Screensaver(ScreensaverUpload),
+}
+
+/// A whole-panel image prepared for the dock's firmware before it reaches the USB worker.
+pub struct ScreensaverUpload(pub(super) Vec<u8>);
+
+impl ScreensaverUpload {
+    pub fn prepare(model: &DeviceModel, png: &[u8]) -> anyhow::Result<Self> {
+        match model.family {
+            Family::Ulanzi => Ok(Self(super::ulanzi::screensaver(png)?)),
+        }
+    }
 }
 
 /// Handle to the worker of one connected device. Dropping every copy stops the worker.
@@ -59,10 +70,9 @@ impl Dock {
         self.send(Request::ReplacePage(images));
     }
 
-    /// Stores the image a device that keeps one shows by itself while nobody talks to it: a PNG
-    /// of the whole panel.
-    pub fn set_screensaver(&self, png: Vec<u8>) {
-        self.send(Request::Screensaver(png));
+    /// Stores the image the device shows by itself while nobody talks to it.
+    pub fn set_screensaver(&self, upload: ScreensaverUpload) {
+        self.send(Request::Screensaver(upload));
     }
 
     fn send(&self, request: Request) {

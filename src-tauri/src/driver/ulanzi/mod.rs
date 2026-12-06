@@ -8,3 +8,4 @@ mod protocol;
 
 pub(super) use connection::run;
 pub use hardware::*;
+pub(super) use page_archive::screensaver;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { failure } from '~/lib/errors'
+import { failure, reasonOf } from '~/lib/errors'
 import { Crop as CropIcon, ImageUp, Play, Square } from '@lucide/vue'
 import { commands } from '~/ipc/bindings'
 import type { ImageDraft } from '~/composables/useKeyEditor'
@@ -74,10 +74,12 @@ function chooseCustom() {
 
 /** Opens the editor on the original image, framed as it was. */
 function edit() {
-  const current = custom.value
-  if (!current) {
-    return
+  if (custom.value) {
+    editImage(custom.value)
   }
+}
+
+function editImage(current: CustomImage) {
   editing.value = {
     asset: current.asset,
     source: current.source ?? current.asset,
@@ -105,9 +107,10 @@ async function uploadImage(event: Event) {
   uploading.value = true
   try {
     const asset = await upload(file, file.type)
-    custom.value = { type: 'custom', asset, source: asset, crop: null }
-    choose(custom.value)
-    edit()
+    editImage({ type: 'custom', asset, source: asset, crop: null })
+  }
+  catch (err) {
+    useToasts().show(t('editor.imageEditor.loadError'), reasonOf(err))
   }
   finally {
     uploading.value = false
