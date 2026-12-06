@@ -10,7 +10,7 @@
 // macos-signing.ts); builds by hand without its certificate are signed ad hoc.
 // The version is the time of the build (see release-version.ts), or TAURILANZI_VERSION if set.
 // Usage: bun scripts/build-app.ts [--target <rust target>] [extra tauri build arguments, e.g.
-// --config file.json] [--d200x-linux]
+// --config file.json] [--d200x-linux | --d200x-windows]
 import { $ } from 'bun'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -18,30 +18,50 @@ import { join } from 'node:path'
 import { checkNotarized, openSigning, type MacSigning, signAndNotarize, signingRequested, signRuntimes } from './macos-signing'
 import { releaseVersion } from './release-version'
 import { bundleDir, nodeTarget, targetOf } from './update-manifest'
-import d200xConfig from '../src-tauri/tauri.d200x-linux.json'
+import d200xLinuxConfig from '../src-tauri/tauri.d200x-linux.json'
+import d200xWindowsConfig from '../src-tauri/tauri.d200x-windows.json'
 
 const ROOT = join(import.meta.dir, '..')
 const TEST_KEY = join(homedir(), '.tauri', 'taurilanzi-test.key')
 const TEST_PASSWORD = 'local-test'
+const WINDOWS_X64 = 'x86_64-pc-windows-msvc'
 
 const d200xLinux = process.argv.includes('--d200x-linux')
-const args = process.argv.slice(2).filter(arg => arg !== '--d200x-linux')
+const d200xWindows = process.argv.includes('--d200x-windows')
+const args = process.argv.slice(2).filter(arg => arg !== '--d200x-linux' && arg !== '--d200x-windows')
 const flag = args.indexOf('--target')
-const target = targetOf(flag >= 0 ? args[flag + 1] : undefined)
+const target = targetOf(d200xWindows ? WINDOWS_X64 : flag >= 0 ? args[flag + 1] : undefined)
 const host = targetOf()
 
+if (d200xLinux && d200xWindows) {
+  console.error('Choose one D200X build mode')
+  process.exit(1)
+}
 if (d200xLinux && (process.platform !== 'linux' || process.arch !== 'x64' || (target.triple && target.triple !== 'x86_64-unknown-linux-gnu'))) {
   console.error('The D200X Linux packages are built natively on x86_64 Linux')
   process.exit(1)
 }
+if (d200xWindows) {
+  if (args.length && !(args.length === 2 && flag === 0 && args[1] === WINDOWS_X64)) {
+    console.error(`--d200x-windows accepts only the optional argument --target ${WINDOWS_X64}`)
+    process.exit(1)
+  }
+  if (process.platform !== 'win32' || process.arch !== 'x64') {
+    console.error('The D200X Windows installer is built natively on x64 Windows')
+    process.exit(1)
+  }
+}
 
-const version = d200xLinux ? d200xConfig.version : process.env.TAURILANZI_VERSION || releaseVersion()
+const unsigned = d200xLinux || d200xWindows
+const version = d200xWindows
+  ? d200xWindowsConfig.version
+  : d200xLinux ? d200xLinuxConfig.version : process.env.TAURILANZI_VERSION || releaseVersion()
 console.log(`Building Taurilanzi ${version} for ${target.os} ${target.arch}`)
 
 const config: Record<string, unknown> = { version }
-let key = d200xLinux ? undefined : process.env.TAURI_SIGNING_PRIVATE_KEY
-let password = d200xLinux ? undefined : process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-if (!d200xLinux && !key) {
+let key = unsigned ? undefined : process.env.TAURI_SIGNING_PRIVATE_KEY
+let password = unsigned ? undefined : process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+if (!unsigned && !key) {
   if (!existsSync(TEST_KEY)) {
     mkdirSync(join(homedir(), '.tauri'), { recursive: true })
     await $`bun run tauri signer generate --ci -p ${TEST_PASSWORD} -w ${TEST_KEY}`.quiet()
@@ -72,6 +92,23 @@ const env: Record<string, string | undefined> = {
   TAURILANZI_VERSION: version,
   TAURI_SIGNING_PRIVATE_KEY: key,
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: password,
+}
+
+if (d200xWindows) {
+  delete env.TAURI_SIGNING_PRIVATE_KEY
+  delete env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+  const configs = ['--config', 'src-tauri/tauri.bundle.json', '--config', 'src-tauri/tauri.d200x-windows.json']
+  const compile = await $`bun run tauri build ${configs} --target ${WINDOWS_X64} --ci --no-bundle --no-sign -- --locked`
+    .cwd(ROOT).env(env).nothrow()
+  if (compile.exitCode !== 0) {
+    process.exit(compile.exitCode)
+  }
+  // NSIS uses the bundler's product name for the install directory, registry and shortcuts.
+  // The executable already embeds its own display name.
+  const installer = JSON.stringify({ productName: 'Taurilanzi D200X Beta' })
+  const bundle = await $`bun run tauri bundle ${configs} --config ${installer} --target ${WINDOWS_X64} --ci --no-sign`
+    .cwd(ROOT).env(env).nothrow()
+  process.exit(bundle.exitCode)
 }
 
 let signing: MacSigning | undefined

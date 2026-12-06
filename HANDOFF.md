@@ -2,14 +2,14 @@
 
 ## Objetivo e ambiente
 
-The user validated checkpoint `5988a40` (`v0.3.0-d200x-beta`) and the native x86_64 package on CachyOS with a physical D200X over USB. The current pass addresses issues found after installation.
+The user validated the D200X on CachyOS with 18/18 physical checks on the native package, 16/16 on the AppImage and 19/19 E2E suites on rerun. The next milestone is the experimental Windows x64 installer and physical D200X testing on a separate Windows PC. A second tester will check the original D200 on CachyOS.
 
 ## Git e árvore de trabalho
 
 - Branch `feat/d200x-native`, baseada em `origin/feat/multi-device` (`d4f35b9`).
 - `dafeeac` (`v0.1.0-d200x-alpha`) implementou o suporte nativo, os controles físicos e os plugins nesses controles.
 - `043dbf8` (`v0.2.0-d200x-alpha`) implementou detecção automática e gerenciamento dos dispositivos conectados.
-- `5988a40` (`v0.3.0-d200x-beta`, `backup/d200x-beta`, HEAD) é o checkpoint do polimento, pt-BR e da estabilização. A árvore estava limpa antes da preparação dos pacotes.
+- `5988a40` (`v0.3.0-d200x-beta`, `backup/d200x-beta`) is the UI and localization checkpoint. `9752acd` adds the validated Linux packaging and the engine startup and LCD rendering fixes.
 
 ## Arquitetura e decisões
 
@@ -40,11 +40,16 @@ The user validated checkpoint `5988a40` (`v0.3.0-d200x-beta`) and the native x86
 - The display name is now **Taurilanzi**. The native package installs runtimes under `/usr/lib/taurilanzi-d200x`, and the AppImage keeps them under `usr/lib/Taurilanzi` inside the image. The executable, package name and data identifier stay the same.
 - Opening or reloading the plugin store retries DNS failures from startup without blocking the engine. The SVG renderer uses bundled Inter when the configured generic sans-serif family cannot be resolved.
 
+## Experimental Windows build
+
+- `bun scripts/build-app.ts --d200x-windows --target x86_64-pc-windows-msvc` runs on Windows x64 and builds an unsigned current-user NSIS installer after fetching the pinned runtimes. The app remains **Taurilanzi**. Windows installer entries and shortcuts use **Taurilanzi D200X Beta** to avoid collisions with upstream. The beta opts out of `streamdeck:` registration.
+- On the user's fork, push to `build/d200x-windows` to trigger the workflow. Manual dispatch is available once the workflow exists on the fork's default branch. Download the installer and SHA-256 from the run within 14 days. [PACKAGING.md](PACKAGING.md#experimental-windows-x64-installer)
+- The first Windows workflow run and physical validation are pending. Check the Windows runtimes, D200X identification and event bindings, and install/uninstall coexistence with the official app. [Windows validation checklist](PACKAGING.md#coexistence-and-physical-validation)
+
 ## Limitações e próximos passos
 
 - Uma D200X ambígua e sem cadastro precisa de um primeiro evento da base. Sem serial único e estável, a associação na reconexão não é garantida. Um `DeviceInfo` genérico não sinaliza a remoção posterior da base. A compatibilidade com a D200 original deve continuar coberta por regressões. Este handoff não registra nova validação física com a D200.
 - Plugins de terceiros traduzem suas próprias interfaces. A página de conta na nuvem usa inglês para pt-BR. O inspector trata arquivo ausente, falhas detectáveis e timeout, com visibilidade limitada sobre erros internos de iframes de outra origem.
-- Rebuild the native package at release `0.3.0beta-2` and repeat the offline startup, USB, page rendering, KDE and plugin checks. Rebuild and validate the AppImage separately. [PACKAGING.md](PACKAGING.md)
 
 ## Documentação de referência
 

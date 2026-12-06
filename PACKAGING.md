@@ -1,8 +1,8 @@
-# Taurilanzi on Linux with D200X support
+# Taurilanzi packaging with D200X support
 
-The user built, installed and validated the native x86_64 package on CachyOS using the beta checkpoint `5988a40` (`v0.3.0-d200x-beta`), with the packaging changes described below. That package measured 66.91 MiB compressed and 225.31 MiB installed and bundled Node.js 24.22.1 and Python 3.14.10. The follow-up native package and AppImage still need validation on CachyOS.
+The user reported 18/18 physical checks for the native package and 16/16 for the AppImage on CachyOS, and 19/19 E2E suites after rerunning them. The first native package measured 66.91 MiB compressed and 225.31 MiB installed and bundled Node.js 24.22.1 and Python 3.14.10. The Windows installer and physical testing with the original D200 are pending.
 
-## Identity and build
+## Linux identity and build
 
 `scripts/build-app.ts --d200x-linux` uses the existing Nuxt/Tauri release build, assets and checksum-verified Node.js and standalone CPython downloads, including the pinned `websockets` wheel. The derived Tauri overlay sets the display name **Taurilanzi**, version `0.3.0-d200x-beta`, executable `taurilanzi-d200x` and identifier `io.github.taurilanzi.d200x`. Development uses `com.taurilanzi.dev` and upstream production uses `com.taurilanzi.desktop`.
 
@@ -96,6 +96,65 @@ env -u TAURILANZI_NODE -u TAURILANZI_PYTHON taurilanzi-d200x
 For the AppImage, use `--appimage-extract` in an empty directory and check the same executables under `squashfs-root/usr/lib/Taurilanzi`. Third-party plugins with native modules can have additional OS or library requirements.
 
 To verify network recovery, start the app with the network disconnected, restore it and open the plugin store. The catalog request runs in a background task, independent of the engine startup. Opening the store requests its catalog again, and Reload forces a new fetch for each source. A failed source can be retried on the next request because failures are not cached. An already open dialog has no automatic network reconnect timer.
+
+## Experimental Windows x64 installer
+
+The NSIS installer runs as the current user. The executable is `taurilanzi-d200x.exe`, the app shows **Taurilanzi**, and its identifier is `io.github.taurilanzi.d200x`. Its displayed version is `0.3.0-d200x-beta`, which the Tauri bundler converts to `0.3.0.0` for the numeric Windows installer metadata. Both plugin runtimes, `websockets`, the original license and runtime notices are included. Windows code signing and updater artifacts are disabled. Updates are installed manually.
+
+### Build in the fork
+
+Enable Actions on the fork. After reviewing and committing the Windows changes on a local branch called `build/d200x-windows`, push that branch to the fork. This first push triggers **D200X Windows Test Build** even if the default branch has no copy of the workflow.
+
+```bash
+fork=YOUR_GITHUB_LOGIN/taurilanzi
+git push "https://github.com/$fork.git" HEAD:refs/heads/build/d200x-windows
+gh run list --repo "$fork" --branch build/d200x-windows --event push
+```
+
+In the fork's **Actions** tab, open the completed run and download the `taurilanzi-d200x-windows-x64` artifact. It contains the installer and its SHA-256 sidecar and is retained for 14 days. With the run ID from `gh run list`:
+
+```bash
+gh run download RUN_ID --repo "$fork" --name taurilanzi-d200x-windows-x64 --dir d200x-windows-artifact
+```
+
+If the workflow file is already on the fork's default branch, run it manually with `gh workflow run d200x-windows.yml --repo "$fork" --ref build/d200x-windows`. Otherwise, to repeat a run for the same commit, use `gh run rerun RUN_ID --repo "$fork"`. [GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#defining-inputs-for-manually-triggered-workflows)
+
+On a Windows x64 machine with Node.js 24.11 or newer in the 24 series, Bun, stable Rust and Visual Studio Build Tools (Desktop development with C++ and Windows SDK), the matching build commands are:
+
+```powershell
+rustup target add x86_64-pc-windows-msvc
+bun install --frozen-lockfile
+bun scripts/build-app.ts --d200x-windows --target x86_64-pc-windows-msvc
+Get-ChildItem 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe'
+```
+
+### Coexistence and physical validation
+
+- The second build step gives the NSIS installer, Installed Apps entry, Start menu and desktop shortcuts the name **Taurilanzi D200X Beta**. The default installation directory is `%LOCALAPPDATA%\Taurilanzi D200X Beta`, and the per-user uninstall key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Taurilanzi D200X Beta`. This avoids the official installer’s name-based paths and registry keys. Keep the default directory. The installer rejects a directory containing the official `taurilanzi.exe`. [Tauri NSIS template](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi)
+- The app keeps data in `%APPDATA%\io.github.taurilanzi.d200x` and registers its own `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value with the same identifier. The beta uninstaller removes that startup value, and only removes beta data if the data-removal option is selected. If both editions are installed, quit the one you are not testing. At login both editions can otherwise try to use the same USB dock.
+- The beta leaves the Windows `streamdeck:` association alone. Stream Deck plugin callbacks that require browser links using that scheme will open the handler already registered on the machine. Those callbacks are outside the beta's physical-test scope. The plugin host otherwise uses the bundled runtimes.
+
+From the extracted artifact directory in PowerShell, compare the installer to its sidecar before running it:
+
+```powershell
+$installer = Get-Item -LiteralPath '.\Taurilanzi D200X Beta_0.3.0-d200x-beta_x64-setup.exe'
+$expected = ((Get-Content -LiteralPath "$($installer.FullName).sha256" -Raw).Trim() -split '\s+')[0]
+if ((Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash -ne $expected) {
+  throw 'Installer SHA-256 does not match the artifact'
+}
+```
+
+Windows may show SmartScreen because the beta has no Authenticode signature. Install into the default folder for the current user. Verify the two runtime versions and start the app with runtime overrides cleared:
+
+```powershell
+$appDir = Join-Path $env:LOCALAPPDATA 'Taurilanzi D200X Beta'
+Remove-Item Env:TAURILANZI_NODE, Env:TAURILANZI_PYTHON -ErrorAction SilentlyContinue
+& "$appDir\node\node.exe" --version
+& "$appDir\python\python.exe" -c 'import sys, websockets; print(sys.version.split()[0], websockets.__version__)'
+& "$appDir\taurilanzi-d200x.exe"
+```
+
+Start without USB and check that the engine leaves its connecting state. Plug in the D200X. If the first report identifies an unknown dock as a D200, use an encoder or base button once and check that the app recognizes and remembers the D200X across restart. Check all LCDs, the wide display, both base buttons, all encoder presses and rotations, page changes, keyboard actions and unplug/replug. Run a Node plugin and a Python plugin and open their Property Inspectors. Finally, with the official app also installed, verify both shortcuts and Installed Apps entries and confirm that uninstalling the beta leaves the official app, its data and the protocol association intact.
 
 ## Redistribution
 

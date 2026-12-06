@@ -1,0 +1,68 @@
+name: D200X Windows Test Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/d200x-windows]
+
+permissions:
+  contents: read
+
+env:
+  TARGET: x86_64-pc-windows-msvc
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Set up stable Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add "$TARGET"
+          rustup component add clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          key: d200x-windows-x64
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - name: Check and test Windows Rust targets
+        working-directory: src-tauri
+        run: |
+          mkdir -p ../src-nuxt/.output/public
+          cargo clippy --locked --all-targets --target "$TARGET" -- -D warnings
+          cargo test --locked --target "$TARGET"
+          git diff --exit-code ../src-nuxt/app/ipc/bindings.ts
+      - name: Build unsigned NSIS installer
+        run: bun scripts/build-app.ts --d200x-windows --target "$TARGET"
+      - name: Collect installer and SHA-256
+        shell: pwsh
+        run: |
+          $bundle = "src-tauri/target/$env:TARGET/release/bundle/nsis"
+          $installers = @(Get-ChildItem -LiteralPath $bundle -Filter '*-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw "Expected one NSIS installer, found $($installers.Count)" }
+          $out = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'd200x-windows')
+          $installer = $installers[0]
+          Copy-Item -LiteralPath $installer.FullName -Destination $out.FullName
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($installer.Name)" | Set-Content -LiteralPath (Join-Path $out.FullName "$($installer.Name).sha256") -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: taurilanzi-d200x-windows-x64
+          path: ${{ runner.temp }}/d200x-windows/
+          if-no-files-found: error
+          retention-days: 14
