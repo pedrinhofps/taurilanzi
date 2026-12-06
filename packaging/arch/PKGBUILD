@@ -1,0 +1,60 @@
+# Local package. Run makepkg from this directory in a Taurilanzi checkout.
+pkgname=taurilanzi-d200x
+pkgver=0.3.0beta
+pkgrel=2
+pkgdesc='Taurilanzi for Ulanzi stream docks, including the D200X'
+arch=('x86_64')
+url='https://github.com/fstechlabs/taurilanzi'
+license=('AGPL-3.0-only')
+depends=('alsa-lib' 'ca-certificates' 'dbus' 'glib2' 'glibc' 'gtk3'
+         'hicolor-icon-theme' 'libayatana-appindicator' 'libgcc' 'libstdc++'
+         'librsvg' 'libxkbcommon' 'polkit' 'systemd' 'systemd-libs'
+         'webkit2gtk-4.1' 'xdg-utils' 'xdotool')
+makedepends=('bun' 'git' 'glib2-devel' 'nodejs>=24.11' 'pkgconf' 'rust')
+# makepkg LTO made the GCC-built HIDAPI fail to link with rust-lld on CachyOS.
+options=('!strip' '!debug' '!lto')
+
+prepare() (
+  set -o pipefail
+  local checkout
+  checkout=$(git -C "$startdir" rev-parse --show-toplevel) || return
+  rm -rf -- "$srcdir/checkout"
+  mkdir -p "$srcdir/checkout"
+  cd "$checkout"
+  git ls-files -z --cached --others --exclude-standard -- . ':(exclude)packaging/arch/**' |
+    tar --null -T - -cf - |
+    tar -xf - -C "$srcdir/checkout"
+)
+
+build() {
+  cd "$srcdir/checkout"
+  local minimum version
+  minimum=$(sed -nE 's/^rust-version = "([^"]+)".*/\1/p' src-tauri/Cargo.toml)
+  if [[ -z $minimum ]]; then
+    printf 'Could not read rust-version from src-tauri/Cargo.toml.\n' >&2
+    return 1
+  fi
+  version=$("${RUSTC:-rustc}" --version) || return 1
+  if [[ ! $version =~ ^rustc\ ([0-9]+\.[0-9]+\.[0-9]+) ]] ||
+     (( $(vercmp "${BASH_REMATCH[1]}" "$minimum") < 0 )); then
+    printf 'Rust %s or newer is required (found: %s). Select a newer rustup toolchain if needed.\n' "$minimum" "$version" >&2
+    return 1
+  fi
+  bun install --frozen-lockfile --ignore-scripts
+  CARGO_TARGET_DIR="$srcdir/target" bun scripts/build-app.ts --d200x-linux --no-bundle -- --locked
+}
+
+package() {
+  cd "$srcdir/checkout"
+  local resources="$pkgdir/usr/lib/$pkgname"
+  install -Dm755 "$srcdir/target/release/taurilanzi-d200x" "$pkgdir/usr/bin/taurilanzi-d200x"
+  install -d "$resources"
+  cp -a --no-preserve=ownership src-tauri/resources/{node,python} "$resources/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$startdir/taurilanzi-d200x.desktop" "$pkgdir/usr/share/applications/taurilanzi-d200x.desktop"
+  install -Dm644 src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/taurilanzi-d200x.png"
+  install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/taurilanzi-d200x.png"
+  install -Dm644 src-tauri/icons/128x128@2x.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/taurilanzi-d200x.png"
+  install -Dm644 src-tauri/packaging/linux/70-taurilanzi.rules "$pkgdir/usr/lib/udev/rules.d/70-taurilanzi-d200x.rules"
+  install -Dm644 src-tauri/packaging/linux/modules-load.conf "$pkgdir/usr/lib/modules-load.d/taurilanzi-d200x.conf"
+}

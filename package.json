@@ -12,7 +12,7 @@
     "tauri": "tauri",
     "dev:no-dock": "TAURILANZI_NO_DOCK=1 tauri dev",
     "typecheck": "nuxi typecheck src-nuxt",
-    "test": "bun test --preload ./tests/unit/setup.ts tests/unit",
+    "test": "bun test --preload ./tests/unit/setup.ts ./tests/unit",
     "e2e": "bun tests/e2e/run.ts",
     "screenshots": "bun tests/e2e/run.ts --release-name --spec screenshots/readme.e2e.ts"
   },

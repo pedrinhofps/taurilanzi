@@ -1,0 +1,21 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Taurilanzi",
+  "mainBinaryName": "taurilanzi-d200x",
+  "version": "0.3.0-d200x-beta",
+  "identifier": "io.github.taurilanzi.d200x",
+  "bundle": {
+    "targets": ["appimage"],
+    "createUpdaterArtifacts": false,
+    "license": "AGPL-3.0-only",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "../LICENSE": "LICENSE"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": []
+    }
+  }
+}

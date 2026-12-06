@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Taurilanzi
+Comment=Configure and drive Ulanzi stream docks
+Exec=taurilanzi-d200x %u
+TryExec=taurilanzi-d200x
+Icon=taurilanzi-d200x
+Terminal=false
+Categories=Utility;
+StartupWMClass=io.github.taurilanzi.d200x

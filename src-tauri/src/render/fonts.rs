@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use resvg::usvg::fontdb::Database;
+use resvg::usvg::fontdb::{Database, Family, Query};
 
 pub const DEFAULT_FAMILY: &str = "Inter";
 
@@ -21,6 +21,15 @@ pub fn load(include_system: bool) -> Arc<Database> {
     if include_system {
         db.load_system_fonts();
     }
+    if db
+        .query(&Query {
+            families: &[Family::SansSerif],
+            ..Query::default()
+        })
+        .is_none()
+    {
+        db.set_sans_serif_family(DEFAULT_FAMILY);
+    }
     Arc::new(db)
 }
 
@@ -32,4 +41,28 @@ pub fn families(db: &Database) -> Vec<String> {
     names.sort();
     names.dedup();
     names
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn svg_font_stack_renders_when_only_bundled_fonts_are_available() {
+        let fonts = load(false);
+        let svg = |family| {
+            format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="60" height="24"><text y="20" fill="white" font-family="{family}">99%</text></svg>"#
+            )
+        };
+        let fallback = super::super::rasterize::to_png(
+            &svg("&quot;Arial&quot;, sans-serif"),
+            (60, 24),
+            &fonts,
+        )
+        .unwrap();
+        let inter =
+            super::super::rasterize::to_png(&svg(DEFAULT_FAMILY), (60, 24), &fonts).unwrap();
+        assert_eq!(fallback, inter);
+    }
 }

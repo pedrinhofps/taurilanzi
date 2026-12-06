@@ -121,6 +121,12 @@ impl DeviceModel {
         self.controls.iter().map(|c| c.index)
     }
 
+    pub fn lcd_controls(&self) -> impl Iterator<Item = &Control> {
+        self.controls
+            .iter()
+            .filter(|control| matches!(control.kind, ControlKind::Key { .. }))
+    }
+
     /// Where a key of this model is in the grid, as plugins name it: `column_row`.
     pub fn key_name(&self, index: u8) -> String {
         if self

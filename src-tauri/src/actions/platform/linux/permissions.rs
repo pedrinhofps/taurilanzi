@@ -14,6 +14,7 @@ use crate::os::linux::outside_bundle;
 pub const RULES: &str = include_str!("../../../../packaging/linux/70-taurilanzi.rules");
 const INSTALLED: &str = "/etc/udev/rules.d/70-taurilanzi.rules";
 const PACKAGED: &str = "/usr/lib/udev/rules.d/70-taurilanzi.rules";
+const PACKAGED_D200X: &str = "/usr/lib/udev/rules.d/70-taurilanzi-d200x.rules";
 
 /// Run as root: saves the rule from its input, loads the virtual keyboard module now and at every
 /// start, and applies the rule to the devices already plugged in.
@@ -28,7 +29,9 @@ udevadm settle || true
 
 /// Whether the rule is in place and the virtual keyboard can be opened.
 pub fn accessibility_granted() -> bool {
-    let rule = Path::new(INSTALLED).exists() || Path::new(PACKAGED).exists();
+    let rule = [INSTALLED, PACKAGED, PACKAGED_D200X]
+        .iter()
+        .any(|path| Path::new(path).exists());
     rule && OpenOptions::new().write(true).open(UINPUT).is_ok()
 }
 

@@ -24,6 +24,7 @@ const VIRTUAL_DOCKS_ENV: &str = "TAURILANZI_VIRTUAL_DOCKS";
 /// Another cloud than the one of this build.
 const CLOUD_ENV: &str = "TAURILANZI_CLOUD";
 const RELEASED_IDENTIFIER: &str = "com.taurilanzi.desktop";
+const D200X_IDENTIFIER: &str = "io.github.taurilanzi.d200x";
 const CLOUD_URL: &str = "https://taurilanzi.com";
 /// `taurilanzi-cloud` running locally: development builds never touch real accounts.
 const LOCAL_CLOUD_URL: &str = "http://localhost:3000";
@@ -51,7 +52,7 @@ pub fn setup(
             .unwrap_or_default(),
         watch_apps: std::env::var_os(DATA_DIR_ENV).is_none(),
         plugins: Some(PluginsLaunch {
-            resources: app.path().resource_dir().ok(),
+            resources: plugin_resources(app),
             desktop: Arc::new(TauriDesktop::new(app.handle().clone())),
         }),
     }) {
@@ -132,6 +133,16 @@ pub fn setup(
     Ok(())
 }
 
+fn plugin_resources(app: &App) -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    if app.config().identifier == D200X_IDENTIFIER
+        && let Some(resources) = crate::os::linux::native_d200x_resources()
+    {
+        return Some(resources);
+    }
+    app.path().resource_dir().ok()
+}
+
 #[cfg(not(feature = "e2e"))]
 fn browser(_app: &App) -> Open {
     Box::new(|url| crate::actions::open_web(url).map_err(std::io::Error::other))
@@ -174,7 +185,7 @@ fn cloud_url(identifier: &str) -> String {
         .ok()
         .filter(|url| !url.trim().is_empty())
         .unwrap_or_else(|| match identifier {
-            RELEASED_IDENTIFIER => CLOUD_URL.into(),
+            RELEASED_IDENTIFIER | D200X_IDENTIFIER => CLOUD_URL.into(),
             _ => LOCAL_CLOUD_URL.into(),
         })
 }

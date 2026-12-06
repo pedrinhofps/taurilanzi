@@ -1,15 +1,15 @@
-# Handoff — Taurilanzi D200X Edition
+# Handoff — Taurilanzi with D200X support
 
 ## Objetivo e ambiente
 
-Concluir o suporte nativo e plug-and-play à Ulanzi D200X no Taurilanzi, preservando a D200 original, os perfis e a integração de plugins. O ambiente de validação é o CachyOS com uma D200X física via USB. A versão planejada é `v0.3.0-d200x-beta`.
+The user validated checkpoint `5988a40` (`v0.3.0-d200x-beta`) and the native x86_64 package on CachyOS with a physical D200X over USB. The current pass addresses issues found after installation.
 
 ## Git e árvore de trabalho
 
 - Branch `feat/d200x-native`, baseada em `origin/feat/multi-device` (`d4f35b9`).
 - `dafeeac` (`v0.1.0-d200x-alpha`) implementou o suporte nativo, os controles físicos e os plugins nesses controles.
-- `043dbf8` (`v0.2.0-d200x-alpha`, HEAD) implementou detecção automática e gerenciamento dos dispositivos conectados. A branch está dois commits à frente da referência local de acompanhamento. Ainda não há tag beta.
-- Antes deste handoff, havia 52 arquivos rastreados modificados e nada no índice. O polimento visual, pt-BR, avisos localizados, correções de USB e plugins e suas regressões continuam na árvore de trabalho. Inclua na revisão os três arquivos novos já existentes: `src-nuxt/app/components/dock/PhysicalControlFace.vue`, `src-nuxt/app/locales/pt-BR.json` e `src-tauri/locales/pt-BR.json`.
+- `043dbf8` (`v0.2.0-d200x-alpha`) implementou detecção automática e gerenciamento dos dispositivos conectados.
+- `5988a40` (`v0.3.0-d200x-beta`, `backup/d200x-beta`, HEAD) é o checkpoint do polimento, pt-BR e da estabilização. A árvore estava limpa antes da preparação dos pacotes.
 
 ## Arquitetura e decisões
 
@@ -19,7 +19,7 @@ Concluir o suporte nativo e plug-and-play à Ulanzi D200X no Taurilanzi, preserv
 - Usa-se o serial do `DeviceInfo`, com o serial HID como alternativa. A migração altera o modelo no mesmo cadastro e preserva UUID, perfis, páginas, ações, configurações e instâncias de plugins. A sidebar lista as unidades conectadas, seleciona automaticamente quando há apenas uma e exibe espera sem hardware. Os cadastros offline ficam em Configurações → Dock. O rodapé usa o modelo identificado.
 - As 13 teclas LCD ocupam os índices 0–12 e a tela horizontal usa o índice 13. A geometria LCD usada na validação foi preservada. Nos controles físicos, o editor e o engine usam `Key.actions` para pressionar, `double_press` para soltar, `long_press` para girar à esquerda e `second_state.actions` para girar à direita. Rotações são exclusivas dos encoders. A semântica das teclas da D200 foi preservada.
 - No modo `action` de `ActionPicker.vue`, o filtro `!entry.plugin` de `actionEntries()` em `app/lib/actions/catalog.ts` excluía plugins dos controles físicos. O catálogo compartilhado passou a filtrar por capacidade, com persistência por evento e Property Inspector. Encoders Ulanzi recebem `dialdown`, `dialup` e `dialrotate`, com a direção no evento de rotação. Plugins de tecla elegíveis usam pares discretos de pressão e soltura. Controles sem LCD não recebem imagens.
-- `keep_plugin_settings` passou a resolver colisões de UUID antes de reutilizar configurações e recursos, limitando a herança à mesma instância na mesma tecla e evento. Antes da correção de produção, o usuário corrigiu manualmente o cenário de teste que reutilizava o UUID de uma tecla. Também corrigiu `E0624` deixando `Engine::key` como `pub(super)` em `engine/runtime.rs`. Preserve essas correções e os ajustes manuais de testes presentes no diff.
+- `keep_plugin_settings` resolve colisões de UUID antes de reutilizar configurações e recursos, limitando a herança à mesma instância na mesma tecla e evento. Os ajustes de teste e a correção de visibilidade de `Engine::key` fazem parte do checkpoint.
 
 ## Validação relatada no CachyOS
 
@@ -28,19 +28,23 @@ Concluir o suporte nativo e plug-and-play à Ulanzi D200X no Taurilanzi, preserv
 | Hardware D200X | Validados 13 LCDs, tela horizontal, dois botões, três encoders, brilho, ações nativas, plugins nos controles físicos e Property Inspector. |
 | Detecção e persistência | **11 testes manuais aprovados**, incluindo detecção, seleção automática, sidebar, preservação dos perfis e configurações, identificação persistida e reconexão USB. |
 | Polimento | O usuário aprovou visualmente a base e a representação dos controles no editor e validou a tradução pt-BR. |
-| Rust, Clippy e formatação | Testes Rust, Clippy e verificação de formatação aprovados. |
+| Rust, Clippy and formatting | 548 Rust tests passed, 10 intentionally ignored. Clippy passed without warnings. |
 | Frontend | Testes TypeScript e typecheck aprovados. |
-| E2E | **14 suítes aprovadas e 5 com falhas** em `actions`, `devices`, `profiles`, `cloud` e `store`. |
+| E2E | 19 of 19 beta suites passed. |
+| Installed package | Automatic detection, identity after restart, plugins, bundled Node.js and Python, and KDE integration passed. The user opted to keep the existing data without migration. |
 
-O ambiente do E2E estava sem `zip`. O código de `cloud.e2e.ts` e `store.e2e.ts` chama `/usr/bin/zip` diretamente para criar os fixtures. A ausência da ferramenta impede essa preparação. Ainda falta conferir se há outras falhas nessas suítes e diagnosticar `actions`, `devices` e `profiles`. Nenhuma suíte foi reexecutada para este handoff.
+## Post-installation fixes
+
+- A valid initial IPC snapshot now marks the engine online independently of USB. State replies in flight cannot overwrite a newer event. Startup retries stop once a snapshot arrives, and listener or metadata failures are logged independently.
+- Full pages, MCP page captures and screensavers use LCD targets. The partial hardware redraw already checked image sizes. The physical controls keep their event bindings and plugin actions.
+- The display name is now **Taurilanzi**. The native package installs runtimes under `/usr/lib/taurilanzi-d200x`, and the AppImage keeps them under `usr/lib/Taurilanzi` inside the image. The executable, package name and data identifier stay the same.
+- Opening or reloading the plugin store retries DNS failures from startup without blocking the engine. The SVG renderer uses bundled Inter when the configured generic sans-serif family cannot be resolved.
 
 ## Limitações e próximos passos
 
 - Uma D200X ambígua e sem cadastro precisa de um primeiro evento da base. Sem serial único e estável, a associação na reconexão não é garantida. Um `DeviceInfo` genérico não sinaliza a remoção posterior da base. A compatibilidade com a D200 original deve continuar coberta por regressões. Este handoff não registra nova validação física com a D200.
 - Plugins de terceiros traduzem suas próprias interfaces. A página de conta na nuvem usa inglês para pt-BR. O inspector trata arquivo ausente, falhas detectáveis e timeout, com visibilidade limitada sobre erros internos de iframes de outra origem.
-- Disponibilizar `/usr/bin/zip` no ambiente de validação e diagnosticar as cinco suítes. Verificar logs e fixtures antes de ajustar testes ou implementação. Executar o E2E completo no CachyOS com `bun run e2e`, usando o isolamento de dados do repositório.
-- Com os resultados revistos, preservar o diff completo e salvar o checkpoint e a tag `v0.3.0-d200x-beta` quando autorizado. Em seguida, empacotar no CachyOS e documentar instalação, versão, resultados e limitações.
-- Manter o firmware, a geometria LCD e a compatibilidade com D200. Preservar configurações, perfis e manifestos de plugins do usuário. Manter as dependências fixadas e evitar `cargo clean`. Esta transferência não autoriza implementar, testar, compilar, instalar dependências, empacotar, criar commits ou publicar.
+- Rebuild the native package at release `0.3.0beta-2` and repeat the offline startup, USB, page rendering, KDE and plugin checks. Rebuild and validate the AppImage separately. [PACKAGING.md](PACKAGING.md)
 
 ## Documentação de referência
 

@@ -2,12 +2,11 @@ import { getName, getVersion } from '@tauri-apps/api/app'
 import { invoke } from '@tauri-apps/api/core'
 import { commands, events } from '~/ipc/bindings'
 import type { Appearance, DeviceModel, ErrorKind, IpcError, Scene, Snapshot } from '~/types/engine'
+import { createEngineConnection } from '~/lib/engine-connection'
 import { hasWidget } from '~/lib/widgets'
 
-type Status = 'connecting' | 'online' | 'offline'
 type Result<T> = { status: 'ok', data: T } | { status: 'error', error: IpcError }
 
-const RETRY_MS = 1000
 /** How often images of keys with live content load again. */
 const LIVE_MS = 1000
 /** Windows serves custom schemes over http. */
@@ -30,12 +29,18 @@ export async function call<T>(pending: Promise<Result<T>>): Promise<T> {
 
 /** Keys a plugin redrew since the app opened, and how many times. */
 const redrawn = ref(new Map<string, number>())
-const snapshot = ref<Snapshot | null>(null)
 /** Every dock model the app drives, which never change while it runs. */
 const models = ref<DeviceModel[]>([])
-const status = ref<Status>('connecting')
 /** Keys held down on the dock the editor shows. */
 const pressed = ref(new Set<number>())
+const { snapshot, status, connect, refresh } = createEngineConnection(
+  () => call(commands.getState()),
+  (next, previous) => {
+    if (!next.connected || previous?.device_id !== next.device_id) {
+      pressed.value = new Set()
+    }
+  },
+)
 const version = ref<string | null>(null)
 /** Development builds have a name of their own, so they are never mistaken for the released app. */
 const name = ref<string | null>(null)
@@ -61,22 +66,22 @@ function watchLive() {
   }, { immediate: true })
 }
 
-async function refresh() {
-  snapshot.value = await call(commands.getState())
+async function initialize(what: string, work: () => Promise<unknown>) {
+  try {
+    await work()
+  }
+  catch (err) {
+    console.warn(`Could not initialize ${what}`, err)
+  }
 }
 
-async function connect() {
-  await events.stateChanged.listen((event) => {
-    if (!event.payload.connected || snapshot.value?.device_id !== event.payload.device_id) {
-      pressed.value = new Set()
-    }
-    snapshot.value = event.payload
-  })
-  await events.keyImageChanged.listen(({ payload }) => {
+function start() {
+  void connect(receive => events.stateChanged.listen(({ payload }) => receive(payload)))
+  void initialize('key image listener', () => events.keyImageChanged.listen(({ payload }) => {
     const id = `${payload.page}:${payload.index}`
     redrawn.value = new Map(redrawn.value).set(id, (redrawn.value.get(id) ?? 0) + 1)
-  })
-  await events.keyChanged.listen(({ payload }) => {
+  }))
+  void initialize('key input listener', () => events.keyChanged.listen(({ payload }) => {
     if (payload.device !== snapshot.value?.device_id) {
       return
     }
@@ -88,20 +93,10 @@ async function connect() {
       next.delete(payload.index)
     }
     pressed.value = next
-  })
-  version.value = await getVersion()
-  name.value = await getName()
-  models.value = await commands.dockModels()
-  while (!snapshot.value) {
-    try {
-      await refresh()
-      status.value = 'online'
-    }
-    catch {
-      status.value = 'offline'
-      await new Promise(resolve => setTimeout(resolve, RETRY_MS))
-    }
-  }
+  }))
+  void initialize('app version', async () => { version.value = await getVersion() })
+  void initialize('app name', async () => { name.value = await getName() })
+  void initialize('dock models', async () => { models.value = await commands.dockModels() })
 }
 
 /** Stores an image and returns its id. The bytes travel as they are, not as JSON. */
@@ -142,7 +137,7 @@ const focusedModel = computed(() => modelOf(focusedDevice.value?.model))
 export function useEngine() {
   if (!started && import.meta.client) {
     started = true
-    connect()
+    start()
     watchLive()
   }
 

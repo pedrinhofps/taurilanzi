@@ -2,7 +2,7 @@
 //! Programs started from the app must get the user's environment instead, or they break.
 
 use std::ffi::OsString;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
 /// Removed outright: they only point inside the AppImage.
@@ -33,6 +33,13 @@ const BUNDLE_ONLY: &[&str] = &[
 const FOLDER_LISTS: &[&str] = &["PATH", "LD_LIBRARY_PATH", "XDG_DATA_DIRS"];
 /// The AppImage runtime mounts each AppImage it runs at `$TMPDIR/.mount_<name><random>`.
 const MOUNT_PREFIX: &str = ".mount_";
+
+/// The Arch package uses a private resource directory so it can coexist with upstream.
+pub fn native_d200x_resources() -> Option<PathBuf> {
+    let executable = std::env::current_exe().ok()?;
+    (executable == Path::new("/usr/bin/taurilanzi-d200x"))
+        .then(|| PathBuf::from("/usr/lib/taurilanzi-d200x"))
+}
 
 pub fn outside_bundle(command: &mut Command) -> &mut Command {
     let Some(bundle) = std::env::var_os("APPDIR") else {

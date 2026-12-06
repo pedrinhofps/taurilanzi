@@ -10,7 +10,7 @@
 // macos-signing.ts); builds by hand without its certificate are signed ad hoc.
 // The version is the time of the build (see release-version.ts), or TAURILANZI_VERSION if set.
 // Usage: bun scripts/build-app.ts [--target <rust target>] [extra tauri build arguments, e.g.
-// --config file.json]
+// --config file.json] [--d200x-linux]
 import { $ } from 'bun'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -18,23 +18,30 @@ import { join } from 'node:path'
 import { checkNotarized, openSigning, type MacSigning, signAndNotarize, signingRequested, signRuntimes } from './macos-signing'
 import { releaseVersion } from './release-version'
 import { bundleDir, nodeTarget, targetOf } from './update-manifest'
+import d200xConfig from '../src-tauri/tauri.d200x-linux.json'
 
 const ROOT = join(import.meta.dir, '..')
 const TEST_KEY = join(homedir(), '.tauri', 'taurilanzi-test.key')
 const TEST_PASSWORD = 'local-test'
 
-const args = process.argv.slice(2)
+const d200xLinux = process.argv.includes('--d200x-linux')
+const args = process.argv.slice(2).filter(arg => arg !== '--d200x-linux')
 const flag = args.indexOf('--target')
 const target = targetOf(flag >= 0 ? args[flag + 1] : undefined)
 const host = targetOf()
 
-const version = process.env.TAURILANZI_VERSION || releaseVersion()
+if (d200xLinux && (process.platform !== 'linux' || process.arch !== 'x64' || (target.triple && target.triple !== 'x86_64-unknown-linux-gnu'))) {
+  console.error('The D200X Linux packages are built natively on x86_64 Linux')
+  process.exit(1)
+}
+
+const version = d200xLinux ? d200xConfig.version : process.env.TAURILANZI_VERSION || releaseVersion()
 console.log(`Building Taurilanzi ${version} for ${target.os} ${target.arch}`)
 
 const config: Record<string, unknown> = { version }
-let key = process.env.TAURI_SIGNING_PRIVATE_KEY
-let password = process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-if (!key) {
+let key = d200xLinux ? undefined : process.env.TAURI_SIGNING_PRIVATE_KEY
+let password = d200xLinux ? undefined : process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+if (!d200xLinux && !key) {
   if (!existsSync(TEST_KEY)) {
     mkdirSync(join(homedir(), '.tauri'), { recursive: true })
     await $`bun run tauri signer generate --ci -p ${TEST_PASSWORD} -w ${TEST_KEY}`.quiet()
@@ -93,7 +100,11 @@ if (target.os === 'darwin') {
 }
 
 // Only release builds carry Node and Python: dev builds and tests find them in the source tree.
-const build = await $`bun run tauri build --config src-tauri/tauri.bundle.json --config ${JSON.stringify(config)} ${args}`
+const configs = ['--config', 'src-tauri/tauri.bundle.json']
+if (d200xLinux) {
+  configs.push('--config', 'src-tauri/tauri.d200x-linux.json')
+}
+const build = await $`bun run tauri build ${configs} --config ${JSON.stringify(config)} ${args}`
   .cwd(ROOT)
   .env(env)
   .nothrow()

@@ -250,10 +250,10 @@ pub fn port_for(identifier: &str) -> u16 {
     std::env::var(PORT_ENV)
         .ok()
         .and_then(|port| port.parse().ok())
-        .unwrap_or(if identifier == RELEASED_IDENTIFIER {
-            RELEASED_PORT
-        } else {
-            DEVELOPMENT_PORT
+        .unwrap_or(match identifier {
+            RELEASED_IDENTIFIER => RELEASED_PORT,
+            "io.github.taurilanzi.d200x" => 3919,
+            _ => DEVELOPMENT_PORT,
         })
 }
 

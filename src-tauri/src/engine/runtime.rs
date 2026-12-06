@@ -858,7 +858,8 @@ impl Engine {
         }
         let model = session.model;
         let mut images = BTreeMap::new();
-        for index in model.indexes() {
+        for control in model.lcd_controls() {
+            let index = control.index;
             let Some(design) = self.design_for(device, index) else {
                 continue;
             };
