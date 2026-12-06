@@ -382,6 +382,10 @@ impl PluginHost {
 
     /// Sends to the main service of a plugin, if it is connected.
     pub fn to_main(&self, plugin: &str, message: &Value) -> bool {
+        self.to_main_events(plugin, std::slice::from_ref(message))
+    }
+
+    pub fn to_main_events(&self, plugin: &str, messages: &[Value]) -> bool {
         let hub = self.hub();
         let ids: Vec<ConnId> = hub
             .connections
@@ -390,7 +394,9 @@ impl PluginHost {
             .map(|(&id, _)| id)
             .collect();
         for id in &ids {
-            hub.send(*id, message.clone());
+            for message in messages {
+                hub.send(*id, message.clone());
+            }
         }
         !ids.is_empty()
     }

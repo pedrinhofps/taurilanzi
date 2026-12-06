@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::commands::CommandError;
 use super::history::History;
-use super::plugins::plugin_action;
+use super::plugins::plugin_bindings;
 use super::profiles::clean_name;
 use super::runtime::Engine;
 use crate::config::{Action, Key, Profile};
@@ -42,6 +42,7 @@ fn places(from: Option<&DeviceModel>, to: &DeviceModel) -> impl Fn(u8) -> Option
         .map(|m| {
             m.controls
                 .iter()
+                .filter(|c| matches!(c.kind, crate::driver::ControlKind::Key { .. }))
                 .map(|c| (c.index, (c.cell.row, c.cell.column)))
                 .collect()
         })
@@ -49,6 +50,7 @@ fn places(from: Option<&DeviceModel>, to: &DeviceModel) -> impl Fn(u8) -> Option
     let targets: BTreeMap<(u8, u8), u8> = to
         .controls
         .iter()
+        .filter(|c| matches!(c.kind, crate::driver::ControlKind::Key { .. }))
         .map(|c| ((c.cell.row, c.cell.column), c.index))
         .collect();
     let same = from.is_some_and(|m| m.id == to.id);
@@ -93,7 +95,7 @@ impl Engine {
                 };
                 match place(index) {
                     None => plan.removed.push(at),
-                    Some(_) if !self.key_runs_on(key, to) => plan.unsupported.push(at),
+                    Some(target_index) if !self.key_runs_on(key, to, target_index) => plan.unsupported.push(at),
                     Some(_) => {}
                 }
             }
@@ -298,8 +300,8 @@ impl Engine {
     }
 
     /// Whether every action of a key can run on a dock of this model.
-    pub(super) fn key_runs_on(&self, key: &Key, model: &DeviceModel) -> bool {
-        plugin_action(key).is_none_or(|(action, _, _)| self.plugin_runs_on(action, model))
+    pub(super) fn key_runs_on(&self, key: &Key, model: &DeviceModel, index: u8) -> bool {
+        plugin_bindings(key).all(|(action, _, _)| self.plugin_runs_on(action, model, index))
     }
 }
 

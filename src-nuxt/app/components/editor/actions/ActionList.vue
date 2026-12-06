@@ -20,6 +20,8 @@ const props = defineProps<{
   main?: Action | null
   /** What to say when the list is empty. */
   empty?: string
+  /** Enables compatible plugins in this physical event list. */
+  pluginController?: 'button' | 'encoder'
 }>()
 
 const { t } = useI18n()
@@ -39,6 +41,9 @@ function actionName(action: Action) {
 }
 
 function unavailable(entry: CatalogEntry) {
+  if (entry.plugin && actions.value.some(action => action.type === 'plugin')) {
+    return t('actions.list.unavailable.onePlugin')
+  }
   if (entry.navigates && navigates.value) {
     return t('actions.list.unavailable.navigatesOnce')
   }
@@ -209,7 +214,7 @@ const sortable = useSortable((gesture, from, to) => moveItem(listOf(gesture as G
     <Button variant="outline" size="sm" @click="picking = true">
       <Plus /> {{ t(random ? 'actions.list.addRandom' : 'actions.list.add') }}
     </Button>
-    <ActionPicker v-model:open="picking" :mode="random ? 'random' : 'action'" :unavailable="unavailable" @pick="add" />
+    <ActionPicker v-model:open="picking" :mode="random ? 'random' : 'action'" :plugin-controller="props.pluginController" :unavailable="unavailable" @pick="add" />
     <ActionDialog v-if="edited" v-model:open="dialogOpen" v-model:action="edited" :page="props.page" :other-pages="otherPages">
       <div v-if="gestures && editing" class="flex items-center gap-2 text-xs text-muted-foreground">
         {{ t('actions.list.when') }}

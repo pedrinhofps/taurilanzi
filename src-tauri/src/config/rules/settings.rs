@@ -36,6 +36,11 @@ pub fn check_preferences(
     current: &Preferences,
     assets: &impl Assets,
 ) -> Result<(), Problem> {
+    if !new.ulanzi_model.is_empty()
+        && !["ulanzi.d200", "ulanzi.d200x"].contains(&new.ulanzi_model.as_str())
+    {
+        return fail("preferences.ulanzi_model must be ulanzi.d200 or ulanzi.d200x");
+    }
     let (gestures, before) = (&new.gestures, &current.gestures);
     in_range(
         "gestures.long_press_ms",

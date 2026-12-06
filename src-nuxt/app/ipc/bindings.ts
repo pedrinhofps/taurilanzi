@@ -385,7 +385,11 @@ export type Control = {
 
 export type ControlKind = 
 /**  A key with a screen, drawn as a whole image of this size. */
-{ type: "key"; image: Size };
+{ type: "key"; image: Size } | 
+/**  A physical button without an LCD; never a destination for an image. */
+{ type: "button" } | 
+/**  A rotary encoder with press and turn input, without an LCD. */
+{ type: "encoder" };
 
 /**
  *  The renderer never reads it: it draws the edited asset as it is. The image is scaled to
@@ -746,11 +750,14 @@ export type Key = {
 	appearance: Appearance,
 	/**  Run in order on press. At most one of them navigates. */
 	actions: Action[],
-	/**  Run instead of `actions` on a second press right after the first. */
+	/**  On keys, run instead of `actions` on a second press; on D200X controls, run on release. */
 	double_press: Action[],
-	/**  Run instead of `actions` when the key is held down. */
+	/**  On keys, run instead of `actions` when held; on D200X encoders, run on a left turn. */
 	long_press: Action[],
-	/**  A key with two states shows and does this every other press. Not with gestures. */
+	/**
+	 *  A key with two states shows and does this every other press. On D200X encoders, actions
+	 *  run on a right turn independently of press, release and left-turn actions.
+	 */
 	second_state: KeyState | null,
 };
 
@@ -964,8 +971,10 @@ export type PluginActionInfo = {
 	icon: string | null,
 	/**  Its property inspector page, relative to the plugin folder. */
 	inspector: string | null,
-	/**  The dock models it can go on a key of, by id: dials are not supported yet. */
+	/**  Dock models where at least one declared controller is available, by id. */
 	models: string[],
+	/**  Exact controller capabilities declared by the plugin manifest (for example Keypad/Encoder). */
+	controllers: string[],
 	/**  What a new key of it starts with. */
 	settings: any,
 	/**
@@ -1055,6 +1064,8 @@ export type Position = {
 
 /**  Every field has a default, so configurations saved before a field existed still load. */
 export type Preferences = {
+	/**  Ulanzi model to assume when USB identity is shared by multiple models. */
+	ulanzi_model?: string,
 	/**  The language of the app; the Mac's unless the user picks one. */
 	language?: LanguageChoice,
 	gestures?: GestureTiming,

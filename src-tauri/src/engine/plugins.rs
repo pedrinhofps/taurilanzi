@@ -13,11 +13,11 @@ use super::commands::{CommandError, KeySlot};
 use super::runtime::Engine;
 use super::snapshot::EngineEvent;
 use crate::config::{Action, Key, LayerConfig};
-use crate::driver::{DeviceModel, FIRST_MODEL};
+use crate::driver::{ControlInputKind, DeviceModel, FIRST_MODEL};
 use crate::plugins::{
     Instance, KeyDock, NO_CONNECTION, PluginHost, PluginInput, Protocol, Registry, StateManifest,
-    VisualChange, as_qt_draws, event, image_file, key_fields, runs_on, settings_object,
-    with_settings,
+    VisualChange, action_controller, as_qt_draws, event, image_file, key_fields, runs_on,
+    settings_object, with_settings,
 };
 use crate::render::{Color, DEFAULT_FAMILY, Fit, ImageData, Layer, Outline, VerticalPosition};
 
@@ -134,15 +134,49 @@ impl PluginKeys {
 
 /// The plugin action of a key, which may only be in its press list.
 pub fn plugin_action(key: &Key) -> Option<(&str, Uuid, &Value)> {
-    key.actions.iter().find_map(|action| match action {
-        Action::Plugin {
-            action,
-            id,
-            settings,
-            ..
-        } => Some((action.as_str(), *id, settings)),
+    key.actions.iter().find_map(plugin_binding)
+}
+
+fn plugin_binding(action: &Action) -> Option<(&str, Uuid, &Value)> {
+    match action {
+        Action::Plugin { action, id, settings, .. } => Some((action, *id, settings)),
         _ => None,
-    })
+    }
+}
+
+pub(super) fn plugin_bindings(key: &Key) -> impl Iterator<Item = (&str, Uuid, &Value)> {
+    key.all_actions().filter_map(plugin_binding)
+}
+
+/// A Keypad action on a physical event is one complete activation. Each event can target a
+/// different instance, so a hardware release cannot be used to close a synthetic press.
+pub(super) fn physical_plugin_events(
+    input: ControlInputKind,
+    instance: &Instance,
+    mut fields: Value,
+    controller: &str,
+    stream_deck: bool,
+) -> Vec<Value> {
+    if controller == "Encoder" {
+        let cmd = match input {
+            ControlInputKind::Press => "dialdown",
+            ControlInputKind::Release => "dialup",
+            ControlInputKind::TurnLeft | ControlInputKind::TurnRight => {
+                let direction = if input == ControlInputKind::TurnLeft { "left" } else { "right" };
+                fields["rotateEvent"] = direction.into();
+                "dialrotate"
+            }
+        };
+        return vec![event(cmd, instance, fields)];
+    }
+    let mut messages = vec![
+        event("keydown", instance, fields.clone()),
+        event("keyup", instance, fields.clone()),
+    ];
+    if !stream_deck {
+        messages.push(event("run", instance, fields));
+    }
+    messages
 }
 
 impl Engine {
@@ -169,22 +203,28 @@ impl Engine {
         };
         let dock = KeyDock {
             model: model.plugins.ulanzi_model.unwrap_or(model.name).to_owned(),
+            controller: self.plugin_controller(action, model, index).unwrap_or("Keypad"),
             width: size.map_or(DESIGN_KEY as u32, |s| s.width),
             height: size.map_or(DESIGN_KEY as u32, |s| s.height),
         };
         (instance, dock)
     }
 
-    /// Whether a plugin's action can go on a dock of this model; one the app does not know may.
-    pub(super) fn plugin_runs_on(&self, action: &str, model: &DeviceModel) -> bool {
-        let registry = self
-            .plugin_keys
-            .registry
-            .read()
-            .unwrap_or_else(PoisonError::into_inner);
-        registry
-            .action(action)
-            .is_none_or(|(_, manifest)| manifest.supports_keys() && runs_on(manifest, model))
+    fn plugin_controller(&self, action: &str, model: &DeviceModel, index: u8) -> Option<&'static str> {
+        let kind = model.control(index)?.kind;
+        let registry = self.plugin_keys.registry.read().unwrap_or_else(PoisonError::into_inner);
+        match registry.action(action) {
+            Some((plugin, manifest)) if runs_on(manifest, model) => {
+                action_controller(manifest, plugin.protocol, kind)
+            }
+            Some(_) => None,
+            None => Some("Keypad"),
+        }
+    }
+
+    /// Whether a plugin's action fits the control. Unknown actions can stay saved.
+    pub(super) fn plugin_runs_on(&self, action: &str, model: &DeviceModel, index: u8) -> bool {
+        self.plugin_controller(action, model, index).is_some()
     }
 
     /// Brings the plugins up to date with the keys: `clear` for placements that are gone, `add`
@@ -196,7 +236,7 @@ impl Engine {
         let mut all = HashMap::new();
         for page in self.config.profiles.iter().flat_map(|p| &p.pages) {
             for (&index, key) in &page.keys {
-                if let Some((action, id, _)) = plugin_action(key) {
+                for (action, id, _) in plugin_bindings(key) {
                     all.insert(id.to_string(), self.placement(action, page.id, index, id).0);
                 }
             }
@@ -221,7 +261,7 @@ impl Engine {
         });
         for page in on_docks.into_iter().chain(edited) {
             for (&index, key) in &page.keys {
-                if let Some((action, id, values)) = plugin_action(key) {
+                for (action, id, values) in plugin_bindings(key) {
                     let (instance, dock) = self.placement(action, page.id, index, id);
                     visible.insert(id.to_string(), instance);
                     settings.insert(id.to_string(), settings_object(values));
@@ -700,6 +740,14 @@ impl Engine {
     }
 
     fn redraw_plugin_key(&mut self, slot: KeySlot) {
+        let has_lcd = self
+            .config
+            .device_of_page(slot.page)
+            .and_then(|device| self.model_of(device))
+            .is_some_and(|model| model.image_size(slot.index).is_some());
+        if !has_lcd {
+            return;
+        }
         self.emit(EngineEvent::KeyImage {
             page: slot.page,
             index: slot.index,
@@ -821,8 +869,8 @@ impl Engine {
             .flat_map(|p| &p.pages)
             .find_map(|page| {
                 page.keys.iter().find_map(|(&index, key)| {
-                    plugin_action(key)
-                        .filter(|(_, id, _)| id.to_string() == actionid)
+                    plugin_bindings(key)
+                        .find(|(_, id, _)| id.to_string() == actionid)
                         .map(|_| KeySlot {
                             page: page.id,
                             index,
@@ -839,11 +887,9 @@ impl Engine {
             .flat_map(|p| &p.pages)
             .find_map(|page| {
                 page.keys.iter().find_map(|(&index, key)| {
-                    let (action, id, settings) = plugin_action(key)?;
-                    (id.to_string() == actionid).then(|| {
-                        let (instance, dock) = self.placement(action, page.id, index, id);
-                        (instance, settings_object(settings), dock)
-                    })
+                    let (action, id, settings) = plugin_bindings(key).find(|(_, id, _)| id.to_string() == actionid)?;
+                    let (instance, dock) = self.placement(action, page.id, index, id);
+                    Some((instance, settings_object(settings), dock))
                 })
             })
     }
@@ -861,13 +907,11 @@ impl Engine {
             .model_of(device)
             .or_else(|| crate::driver::model(FIRST_MODEL))
             .expect("the first model is in the catalog");
-        let size = model
-            .controls
-            .iter()
-            .find(|c| model.key_name(c.index) == instance.key)
-            .and_then(|c| model.image_size(c.index));
+        let control = model.controls.iter().find(|c| model.key_name(c.index) == instance.key);
+        let size = control.and_then(|c| model.image_size(c.index));
         KeyDock {
             model: model.plugins.ulanzi_model.unwrap_or(model.name).to_owned(),
+            controller: control.and_then(|c| self.plugin_controller(&instance.action, model, c.index)).unwrap_or("Keypad"),
             width: size.map_or(DESIGN_KEY as u32, |s| s.width),
             height: size.map_or(DESIGN_KEY as u32, |s| s.height),
         }
@@ -942,7 +986,7 @@ impl Engine {
             .flat_map(|p| &mut p.pages)
             .flat_map(|page| page.keys.values_mut())
         {
-            for action in &mut key.actions {
+            for action in super::transfer::actions_mut(key) {
                 if let Action::Plugin {
                     id,
                     settings: stored,
@@ -969,7 +1013,7 @@ impl Engine {
             .flat_map(|p| &mut p.pages)
             .flat_map(|page| page.keys.values_mut())
         {
-            for action in &mut key.actions {
+            for action in super::transfer::actions_mut(key) {
                 if let Action::Plugin {
                     id,
                     resources: stored,
@@ -991,7 +1035,7 @@ impl Engine {
             .iter()
             .flat_map(|p| &p.pages)
             .flat_map(|page| page.keys.values())
-            .flat_map(|key| &key.actions)
+            .flat_map(Key::all_actions)
             .find_map(|action| match action {
                 Action::Plugin { id, resources, .. } if id.to_string() == actionid => {
                     Some(settings_object(resources))
@@ -1032,7 +1076,7 @@ impl Engine {
             .iter()
             .flat_map(|p| &p.pages)
             .flat_map(|page| page.keys.values())
-            .flat_map(|key| &key.actions)
+            .flat_map(Key::all_actions)
             .filter_map(|action| match action {
                 Action::Plugin {
                     id,
@@ -1043,7 +1087,7 @@ impl Engine {
                 _ => None,
             })
             .collect();
-        for action in &mut key.actions {
+        for action in super::transfer::actions_mut(key) {
             if let Action::Plugin {
                 id,
                 action,
@@ -1070,7 +1114,7 @@ impl Engine {
     /// The placements of the plugins in `pages` get ids of their own, as copies.
     pub(super) fn renew_plugin_ids<'a>(keys: impl Iterator<Item = &'a mut Key>) {
         for key in keys {
-            for action in &mut key.actions {
+            for action in super::transfer::actions_mut(key) {
                 if let Action::Plugin { id, .. } = action {
                     *id = Uuid::new_v4();
                 }
@@ -1085,7 +1129,7 @@ impl Engine {
             .iter()
             .flat_map(|p| &p.pages)
             .flat_map(|page| page.keys.values())
-            .flat_map(|key| &key.actions)
+            .flat_map(Key::all_actions)
             .filter_map(|action| match action {
                 Action::Plugin { id, .. } => Some(*id),
                 _ => None,
@@ -1496,6 +1540,7 @@ mod tests {
         let size = d200.image_size(index).unwrap();
         KeyDock {
             model: "D200".into(),
+            controller: "Keypad",
             width: size.width,
             height: size.height,
         }
@@ -1649,6 +1694,49 @@ mod tests {
                 key_fields(&json!({ "n": 3 }), &on_d200(7))
             )
         );
+    }
+
+    #[test]
+    fn physical_release_plugin_is_announced_and_keeps_its_own_settings() {
+        let pressed = Uuid::new_v4();
+        let released = Uuid::new_v4();
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        setup.engine.config.devices[0].model = "ulanzi.d200x".into();
+        let mut key = plugin_key(pressed, json!({ "event": "press" }));
+        key.double_press = plugin_key(released, json!({ "event": "release" })).actions;
+        setup.engine.set_key(setup.home, 15, Some(key)).unwrap();
+
+        let (_, settings, dock) = setup.engine.plugin_instance(&released.to_string()).unwrap();
+        assert_eq!(dock.controller, "Keypad");
+        assert_eq!(settings["event"], "release");
+        setup.engine.set_plugin_settings(released, json!({ "edited": true })).unwrap();
+        let saved = &setup.engine.config.profiles[0].page(setup.home).unwrap().keys[&15];
+        assert_eq!(plugin_action(saved).unwrap().2["event"], "press");
+        assert_eq!(plugin_bindings(saved).nth(1).unwrap().2["edited"], true);
+        let round_trip: Key = serde_json::from_value(serde_json::to_value(saved).unwrap()).unwrap();
+        assert_eq!(round_trip, *saved);
+    }
+
+    #[test]
+    fn encoder_commands_keep_direction_and_keypad_commands_form_a_complete_activation() {
+        let instance = at(0, Uuid::new_v4());
+        let encoder = KeyDock { controller: "Encoder", ..on_d200(0) };
+        for (input, cmd, direction) in [
+            (ControlInputKind::Press, "dialdown", Value::Null),
+            (ControlInputKind::Release, "dialup", Value::Null),
+            (ControlInputKind::TurnLeft, "dialrotate", json!("left")),
+            (ControlInputKind::TurnRight, "dialrotate", json!("right")),
+        ] {
+            let fields = key_fields(&json!({}), &encoder);
+            let events = physical_plugin_events(input, &instance, fields, "Encoder", false);
+            assert_eq!(events.len(), 1);
+            assert_eq!(events[0]["cmd"], cmd);
+            assert_eq!(events[0]["rotateEvent"], direction);
+            assert_eq!(events[0]["actionid"], instance.actionid);
+        }
+        let fields = key_fields(&json!({}), &on_d200(0));
+        let events = physical_plugin_events(ControlInputKind::TurnRight, &instance, fields, "Keypad", true);
+        assert_eq!(events.iter().map(|e| e["cmd"].as_str().unwrap()).collect::<Vec<_>>(), ["keydown", "keyup"]);
     }
 
     #[test]

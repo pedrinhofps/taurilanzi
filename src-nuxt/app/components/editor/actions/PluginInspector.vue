@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ExternalLink, TriangleAlert } from '@lucide/vue'
 import { KEY_TARGET } from '~/lib/actions/key-draft'
-import { findAction, inspectorUrl } from '~/lib/actions/plugins'
+import { findAction, inspectorController, inspectorUrl } from '~/lib/actions/plugins'
 import { keyName } from '~/lib/dock'
 import { openExternal } from '~/lib/external'
 
@@ -13,6 +13,7 @@ const { model, snapshot } = useEngine()
 const target = inject(KEY_TARGET, null)
 
 const found = computed(() => findAction(catalog.value, props.action))
+const controlKind = computed(() => model.value?.controls.find(control => control.index === (target?.value?.index ?? -1))?.kind.type)
 /** Built once per dialog: a new address would reload the page and lose what is typed in it. */
 const url = ref<string | null>(null)
 watchEffect(() => {
@@ -23,6 +24,7 @@ watchEffect(() => {
       key: keyName(model.value, target?.value?.index ?? 0),
       model: model.value?.plugins.ulanzi_model ?? model.value?.name ?? 'D200',
       device: snapshot.value?.device_id ?? '',
+      controller: action.plugin.protocol === 'stream_deck' ? 'Keypad' : inspectorController(action.action, controlKind.value === 'encoder' || controlKind.value === 'button' ? controlKind.value : undefined),
     }
     url.value = inspectorUrl(value, action.plugin, action.action, at, props.id, props.settings)
   }

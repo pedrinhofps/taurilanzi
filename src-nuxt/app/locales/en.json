@@ -396,6 +396,7 @@
       "sectionBy": "Plugin by {author}",
       "section": "Plugin",
       "forDials": "It is for dials: a dock without them cannot use it",
+      "unsupportedController": "This plugin does not support this physical control",
       "otherDock": "It is for other models: this dock cannot use it"
     },
     "keys": {
@@ -441,7 +442,8 @@
         "navigatesOnce": "This key already moves the dock: it can only do it once",
         "linesOnlyPress": "Only the normal press leads to a page on the canvas",
         "noOtherPage": "Create another page on the canvas to go to it",
-        "oneProfile": "There is only one profile"
+        "oneProfile": "There is only one profile",
+        "onePlugin": "An event can have one plugin action"
       }
     },
     "picker": {
@@ -1048,9 +1050,23 @@
       "empty": "Empty",
       "remove": "Delete key",
       "unsupported": "This dock cannot do what this key does"
+    },
+    "control": {
+      "button": "Button",
+      "encoder": "Encoder",
+      "label": "{kind} {n}"
     }
   },
   "editor": {
+    "control": {
+      "configure": "Configure control actions",
+      "actions": "Control actions",
+      "press": "Press",
+      "release": "Release",
+      "left": "Turn left",
+      "right": "Turn right",
+      "addRight": "Add right-turn actions"
+    },
     "inspector": {
       "resize": "Resize the inspector",
       "noKey": "Select a key on any page to see and edit its settings.",
@@ -1463,7 +1479,10 @@
     "general": {
       "language": "Language",
       "languageHint": "For the app and the texts it draws on the keys.",
-      "system": "The system's"
+      "system": "The system's",
+      "dockModel": "Ulanzi model",
+      "dockModelHint": "Choose D200X when the device has the D200X encoder base.",
+      "dockModelRestart": "Restart the app for this model choice to take effect."
     },
     "title": "Settings",
     "saveFailed": "The settings could not be saved.",

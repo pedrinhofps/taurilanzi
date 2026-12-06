@@ -728,6 +728,7 @@ mod tests {
     fn dock() -> crate::plugins::KeyDock {
         crate::plugins::KeyDock {
             model: "D200".into(),
+            controller: "Keypad",
             width: 196,
             height: 196,
         }

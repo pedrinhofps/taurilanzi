@@ -66,6 +66,10 @@ pub struct Control {
 pub enum ControlKind {
     /// A key with a screen, drawn as a whole image of this size.
     Key { image: Size },
+    /// A physical button without an LCD; never a destination for an image.
+    Button,
+    /// A rotary encoder with press and turn input, without an LCD.
+    Encoder,
 }
 
 /// The control's place in the grid of the layout, with the cells it spans.
@@ -107,9 +111,10 @@ impl DeviceModel {
 
     /// The size a key on `index` is drawn at, if the control has a screen.
     pub fn image_size(&self, index: u8) -> Option<Size> {
-        self.control(index).map(|control| match control.kind {
-            ControlKind::Key { image } => image,
-        })
+        match self.control(index)?.kind {
+            ControlKind::Key { image } => Some(image),
+            ControlKind::Button | ControlKind::Encoder => None,
+        }
     }
 
     pub fn indexes(&self) -> impl Iterator<Item = u8> + '_ {
@@ -118,6 +123,10 @@ impl DeviceModel {
 
     /// Where a key of this model is in the grid, as plugins name it: `column_row`.
     pub fn key_name(&self, index: u8) -> String {
+        if self.control(index).is_some_and(|control| !matches!(control.kind, ControlKind::Key { .. })) {
+            // Keep plugin coordinates distinct from the LCD grid and from each other.
+            return format!("{}_{}", index % self.columns, index / self.columns);
+        }
         let cell = self.control(index).map(|c| c.cell).unwrap_or(Cell {
             row: 0,
             column: 0,

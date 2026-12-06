@@ -31,6 +31,8 @@ export async function call<T>(pending: Promise<Result<T>>): Promise<T> {
 /** Keys a plugin redrew since the app opened, and how many times. */
 const redrawn = ref(new Map<string, number>())
 const snapshot = ref<Snapshot | null>(null)
+/** The model choice the watcher used when this process started. */
+const startupUlanziModel = ref<string | null>(null)
 /** Every dock model the app drives, which never change while it runs. */
 const models = ref<DeviceModel[]>([])
 const status = ref<Status>('connecting')
@@ -63,11 +65,13 @@ function watchLive() {
 
 async function refresh() {
   snapshot.value = await call(commands.getState())
+  startupUlanziModel.value ??= snapshot.value.preferences.ulanzi_model || 'ulanzi.d200'
 }
 
 async function connect() {
   await events.stateChanged.listen((event) => {
     snapshot.value = event.payload
+    startupUlanziModel.value ??= event.payload.preferences.ulanzi_model || 'ulanzi.d200'
   })
   await events.keyImageChanged.listen(({ payload }) => {
     const id = `${payload.page}:${payload.index}`
@@ -178,6 +182,7 @@ export function useEngine() {
     version: readonly(version),
     name: readonly(name),
     snapshot: readonly(snapshot),
+    startupUlanziModel: readonly(startupUlanziModel),
     models: readonly(models),
     device: focusedDevice,
     model: focusedModel,

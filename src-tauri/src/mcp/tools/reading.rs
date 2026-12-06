@@ -30,8 +30,10 @@ pub(super) fn layout_of(model: &DeviceModel) -> String {
         keys.sort_by_key(|c| c.cell.column);
         let keys: Vec<String> = keys
             .iter()
-            .map(|c| {
-                let ControlKind::Key { image } = c.kind;
+            .filter_map(|c| {
+                let ControlKind::Key { image } = c.kind else {
+                    return None;
+                };
                 let columns = if c.cell.column_span > 1 {
                     format!(
                         "columns {}-{}",
@@ -41,10 +43,10 @@ pub(super) fn layout_of(model: &DeviceModel) -> String {
                 } else {
                     format!("column {}", c.cell.column)
                 };
-                format!(
+                Some(format!(
                     "key {} at {columns}, {}x{} px",
                     c.index, image.width, image.height
-                )
+                ))
             })
             .collect();
         rows.push(format!("row {row}: {}", keys.join("; ")));

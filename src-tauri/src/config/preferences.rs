@@ -18,12 +18,23 @@ const SCREENSAVER_BRIGHTNESS: (u8, u8) = (5, 100);
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, specta::Type)]
 #[serde(default)]
 pub struct Preferences {
+    /// Ulanzi model to assume when USB identity is shared by multiple models.
+    pub ulanzi_model: String,
     /// The language of the app; the Mac's unless the user picks one.
     pub language: LanguageChoice,
     pub gestures: GestureTiming,
     pub new_keys: NewKeyStyle,
     pub screensaver: ScreensaverSettings,
     pub profiles: ProfileSwitching,
+}
+
+impl Preferences {
+    pub fn selected_ulanzi_model(&self) -> &str {
+        match self.ulanzi_model.as_str() {
+            "ulanzi.d200x" => "ulanzi.d200x",
+            _ => "ulanzi.d200",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

@@ -21,6 +21,7 @@ pub struct Instance {
 pub struct KeyDock {
     /// The model's name for Ulanzi's plugins.
     pub model: String,
+    pub controller: &'static str,
     pub width: u32,
     pub height: u32,
 }
@@ -87,7 +88,7 @@ pub fn event(cmd: &str, instance: &Instance, extra: Value) -> Value {
 pub fn key_fields(param: &Value, dock: &KeyDock) -> Value {
     json!({
         "param": param,
-        "controller": "Keypad",
+        "controller": dock.controller,
         "device": dock.model,
         "isInMultiAction": false,
         "multiActionState": -1,
@@ -148,6 +149,7 @@ mod tests {
     fn d200() -> KeyDock {
         KeyDock {
             model: "D200".into(),
+            controller: "Keypad",
             width: 196,
             height: 196,
         }
@@ -181,6 +183,12 @@ mod tests {
             for_plugin(&event("setactive", &instance(), Value::Null)),
             json!({ "cmd": "setactive", "uuid": "com.a.b.c.act", "key": "2_1", "actionid": "id-1" })
         );
+    }
+
+    #[test]
+    fn controller_capability_is_carried_in_existing_event_field() {
+        let message = event("run", &instance(), key_fields(&json!({}), &KeyDock { controller: "Encoder", ..d200() }));
+        assert_eq!(for_plugin(&message)["controller"], "Encoder");
     }
 
     #[test]

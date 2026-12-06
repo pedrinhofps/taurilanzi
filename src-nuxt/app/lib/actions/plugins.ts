@@ -33,6 +33,8 @@ export interface InspectedKey {
   model: string
   /** The known dock, which Stream Deck plugins are told. */
   device: string
+  /** The SDK controller type used by the host for this placement. */
+  controller?: string
 }
 
 /** The property inspector page of an action, with the query Ulanzi Studio gives it. */
@@ -51,7 +53,7 @@ export function inspectorUrl(catalog: Catalog, plugin: Plugin, action: PluginAct
     // Some SDKs copied from Ulanzi's read it with a capital I.
     actionId: actionid,
     language: catalog.language,
-    controller: 'Keypad',
+    controller: at.controller ?? 'Keypad',
     device: at.model,
     deviceId: at.device,
   })
@@ -77,6 +79,24 @@ export function newPluginAction(uuid: string, settings: unknown = {}): Action {
   return { type: 'plugin', action: uuid, id: crypto.randomUUID(), settings: structuredClone(settings) }
 }
 
+/** The physical event picker shares the installed entries, without LCD-only actions. */
+export function actionPickerEntries(entries: CatalogEntry[], control?: 'button' | 'encoder') {
+  return entries.filter((entry) => {
+    if (entry.hidden) return false
+    if (entry.plugin) {
+      return control !== undefined && (entry.pluginControllers ?? ['Keypad'])
+        .some(name => ['keypad', control].includes(name.toLowerCase()))
+    }
+    return !entry.face && !entry.setup
+  })
+}
+
+export function inspectorController(action: PluginAction, physical?: 'button' | 'encoder') {
+  const declared = action.controllers.length ? action.controllers : ['Keypad']
+  const wanted = physical === 'encoder' ? 'Encoder' : 'Keypad'
+  return declared.some(value => value.toLowerCase() === wanted.toLowerCase()) ? wanted : 'Keypad'
+}
+
 /** One section per plugin, with its actions; those it cannot run here show why. `model` is the
  * dock the actions would go on, by model id. */
 export function catalogOf(catalog: Catalog, model: () => string | null = () => null): { sections: Section[], entries: CatalogEntry[] } {
@@ -98,6 +118,7 @@ export function catalogOf(catalog: Catalog, model: () => string | null = () => n
     image: pluginImage(plugin.id, action.icon ?? plugin.icon),
     keywords: ['plugin', plugin.name, plugin.author],
     plugin: true,
+    pluginControllers: plugin.protocol === 'stream_deck' || !action.controllers.length ? ['Keypad'] : action.controllers,
     hidden: !action.visible,
     modal: true,
     get soon() {

@@ -25,7 +25,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 #[ignore = "needs the real dock; see the module docs"]
 fn dock_check() {
     let (sender, events) = std::sync::mpsc::channel();
-    watch(sender).unwrap();
+    watch(sender, "ulanzi.d200".into()).unwrap();
     let deadline = Instant::now() + CONNECT_TIMEOUT;
     let mut dock = None;
     let device = loop {

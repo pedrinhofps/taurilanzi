@@ -80,6 +80,7 @@ import {
   Workflow,
   Zap,
 } from '@lucide/vue'
+import { actionPickerEntries } from '~/lib/actions/plugins'
 import { newHttpRequest } from '~/lib/actions/http'
 import { i18n, t } from '~/lib/i18n'
 import type { Action, HassCommand, MediaKey, ObsCommand } from '~/types/engine'
@@ -128,8 +129,10 @@ export interface CatalogEntry {
   icon: Component
   /** An image instead of the icon: those of plugins. */
   image?: string
-  /** An action of a plugin, which draws the key it is on. */
+  /** A plugin action assigned to this control; its protocol may also draw an LCD key. */
   plugin?: boolean
+  /** Protocol controllers declared by this plugin action. */
+  pluginControllers?: readonly string[]
   /** Draws the key it is on: it can only be what the key is, never one more of its actions. */
   face?: boolean
   /** Only makes sense among other actions: not offered as what a key is. */
@@ -498,9 +501,9 @@ export function typeEntries(): CatalogEntry[] {
   return allEntries().filter(entry => !entry.notType && !entry.hidden)
 }
 
-/** What can be one more action of a key: whatever does not draw it. */
-export function actionEntries(): CatalogEntry[] {
-  return allEntries().filter(entry => !entry.face && !entry.plugin && !entry.setup && !entry.hidden)
+/** What can be one more action of a key or a physical control. */
+export function actionEntries(control?: 'button' | 'encoder'): CatalogEntry[] {
+  return actionPickerEntries(allEntries(), control)
 }
 
 export function entryFor(action: Action): CatalogEntry | undefined {

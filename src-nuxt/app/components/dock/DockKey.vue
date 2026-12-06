@@ -14,6 +14,7 @@ const props = defineProps<{
   /** Its action does not run on this dock. */
   unsupported?: boolean
   compact?: boolean
+  physical?: 'button' | 'encoder'
 }>()
 
 const emit = defineEmits<{ select: [index: number] }>()
@@ -48,7 +49,7 @@ function click() {
   >
     <button
       type="button"
-      :aria-label="t('dock.key.label', { n: props.index + 1 })"
+      :aria-label="props.physical ? t('dock.control.label', { kind: t(`dock.control.${props.physical}`), n: props.index - (props.physical === 'encoder' ? 16 : 14) }) : t('dock.key.label', { n: props.index + 1 })"
       class="group nopan absolute inset-0 touch-none overflow-hidden bg-neutral-900 ring-offset-black transition outline-none select-none focus-visible:ring-2 focus-visible:ring-ring"
       :style="{ borderRadius: keyRadius(props.aspect) }"
       :class="[
@@ -73,10 +74,16 @@ function click() {
         draggable="false"
       >
       <span
-        v-else-if="!props.compact"
+        v-else-if="!props.compact && !props.physical"
         class="absolute inset-0 flex items-center justify-center text-xs text-neutral-600 group-hover:text-neutral-400"
       >
         {{ t('dock.key.empty') }}
+      </span>
+      <span v-if="props.physical" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-neutral-400">
+        <span class="grid size-7 place-items-center rounded-full border-2 border-neutral-500 bg-neutral-800 shadow-inner" :class="props.physical === 'encoder' ? 'size-9' : ''">
+          <span v-if="props.physical === 'encoder'" class="h-3 w-0.5 bg-neutral-400" />
+        </span>
+        <span v-if="!props.compact" class="text-[9px] uppercase tracking-wider">{{ props.physical === 'encoder' ? t('dock.control.encoder') : t('dock.control.button') }} {{ props.index - (props.physical === 'encoder' ? 16 : 14) }}</span>
       </span>
       <span
         v-if="props.configured && props.unsupported"

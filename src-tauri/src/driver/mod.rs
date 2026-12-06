@@ -8,7 +8,7 @@ mod watcher;
 
 pub use catalog::{FIRST_MODEL, model, models};
 pub use device::DeviceInfo;
-pub use dock::{ConnectionId, Dock, DockEvent, Event};
+pub use dock::{ConnectionId, ControlInputKind, Dock, DockEvent, Event};
 pub use model::{ControlKind, DeviceModel, Size};
 #[cfg(test)]
 pub use virtual_dock::plugged;

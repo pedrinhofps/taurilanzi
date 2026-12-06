@@ -396,6 +396,7 @@
       "sectionBy": "Plugin de {author}",
       "section": "Plugin",
       "forDials": "Es para diales: un dock sin ellos no la puede usar",
+      "unsupportedController": "Este plugin no admite este control físico",
       "otherDock": "Es para otros modelos: este dock no la puede usar"
     },
     "keys": {
@@ -441,7 +442,8 @@
         "navigatesOnce": "Esta tecla ya mueve el dock: solo puede hacerlo una vez",
         "linesOnlyPress": "Solo la pulsación normal lleva a una página de la mesa",
         "noOtherPage": "Crea otra página en la mesa para poder ir a ella",
-        "oneProfile": "Solo hay un perfil"
+        "oneProfile": "Solo hay un perfil",
+        "onePlugin": "Un evento puede tener una acción de plugin"
       }
     },
     "picker": {
@@ -1048,9 +1050,23 @@
       "empty": "Vacía",
       "remove": "Eliminar tecla",
       "unsupported": "Este dock no puede hacer lo que hace esta tecla"
+    },
+    "control": {
+      "button": "Botón",
+      "encoder": "Encoder",
+      "label": "{kind} {n}"
     }
   },
   "editor": {
+    "control": {
+      "configure": "Configurar acciones del control",
+      "actions": "Acciones del control",
+      "press": "Al presionar",
+      "release": "Al soltar",
+      "left": "Girar a la izquierda",
+      "right": "Girar a la derecha",
+      "addRight": "Añadir acciones al giro derecho"
+    },
     "inspector": {
       "resize": "Cambiar el ancho del inspector",
       "noKey": "Selecciona una tecla de cualquier página para ver y editar su configuración.",
@@ -1463,7 +1479,10 @@
     "general": {
       "language": "Idioma",
       "languageHint": "El de la app y el de los textos que dibuja en las teclas.",
-      "system": "El del sistema"
+      "system": "El del sistema",
+      "dockModel": "Modelo Ulanzi",
+      "dockModelHint": "Elige D200X si el dispositivo tiene la base con encoders D200X.",
+      "dockModelRestart": "Reinicia la aplicación para aplicar el modelo seleccionado."
     },
     "title": "Ajustes",
     "saveFailed": "No se pudieron guardar los ajustes.",

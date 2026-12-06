@@ -13,6 +13,8 @@ const props = defineProps<{
 }>()
 
 const { restart, uninstall, showFolder } = usePlugins()
+const { model } = useEngine()
+const fitsDock = (models: readonly string[]) => model.value ? models.includes(model.value.id) : models.length > 0
 const store = useStorePlugins()
 const { show } = useToasts()
 const { t } = useI18n()
@@ -97,8 +99,8 @@ async function remove() {
               <p class="truncate">
                 {{ action.name }}
               </p>
-              <p v-if="action.tooltip || !action.models.length" class="truncate text-[11px] text-muted-foreground">
-                {{ action.models.length ? action.tooltip : t('plugins.dialog.otherModels') }}
+              <p v-if="action.tooltip || !fitsDock(action.models)" class="truncate text-[11px] text-muted-foreground">
+                {{ fitsDock(action.models) ? action.tooltip : t('plugins.dialog.otherModels') }}
               </p>
             </div>
           </div>

@@ -93,7 +93,20 @@ pub enum Event {
         index: u8,
         pressed: bool,
     },
+    /// Input from a physical control with no LCD target.
+    ControlInput {
+        index: u8,
+        kind: ControlInputKind,
+    },
     Disconnected,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlInputKind {
+    Press,
+    Release,
+    TurnLeft,
+    TurnRight,
 }
 
 #[derive(Debug)]

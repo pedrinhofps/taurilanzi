@@ -11,7 +11,7 @@ use super::page_archive::{self, Scope};
 use super::protocol::{self, Command, inbound};
 use super::{KEY_COUNT, WIDE_KEY};
 use crate::driver::device::DeviceInfo;
-use crate::driver::dock::{Event, Reporter, Request};
+use crate::driver::dock::{ControlInputKind, Event, Reporter, Request};
 
 const READ_TIMEOUT_MS: i32 = 20;
 const BUSY_READ_TIMEOUT_MS: i32 = 2;
@@ -212,14 +212,18 @@ impl Worker<'_> {
         };
         match message.command {
             inbound::KEY if message.payload.len() >= 4 => {
-                let index = message.payload[1];
-                let pressed = message.payload[3] == 1;
-                // Docks of the same id with more controls, as the D200X with its dials, report
-                // them here too: what is not a key of the D200 is not read as one.
-                if index < KEY_COUNT || index == WIDE_KEY {
-                    self.events.send(Event::Key { index, pressed });
-                } else {
-                    debug!("ignored d200 input {index}");
+                if let Some(input) = protocol::decode_input(&message.payload) {
+                    let lcd_key = input.index < KEY_COUNT || input.index == WIDE_KEY;
+                    if lcd_key {
+                        if matches!(input.kind, protocol::InputKind::Press | protocol::InputKind::Release) {
+                            self.events.send(Event::Key { index: input.index, pressed: input.kind == protocol::InputKind::Press });
+                        }
+                    } else if (15..=16).contains(&input.index) || (17..=19).contains(&input.index) {
+                        let kind = match input.kind { protocol::InputKind::Press => ControlInputKind::Press, protocol::InputKind::Release => ControlInputKind::Release, protocol::InputKind::TurnLeft => ControlInputKind::TurnLeft, protocol::InputKind::TurnRight => ControlInputKind::TurnRight };
+                        self.events.send(Event::ControlInput { index: input.index, kind });
+                    } else {
+                        debug!("ignored Ulanzi input {}", input.index);
+                    }
                 }
             }
             // The dock may answer the info request more than once per connection.

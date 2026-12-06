@@ -6,7 +6,7 @@ import type { ImageDraft } from '~/composables/useKeyEditor'
 import type { LanguageChoice, LockAction, Settings } from '~/types/engine'
 import { SCENES } from '~/lib/scenes'
 
-const { snapshot, screensaverUrl, assetUrl, upload, device: engineDevice, model } = useEngine()
+const { snapshot, startupUlanziModel, screensaverUrl, assetUrl, upload, device: engineDevice, model } = useEngine()
 const { preferences, device, failed } = useSettings()
 /** The sleep times the firmware of the dock offers. */
 const sleepOptions = computed(() => model.value?.sleep_minutes ?? [0])
@@ -14,6 +14,11 @@ const route = useRoute()
 const router = useRouter()
 
 const { t } = useI18n()
+const selectedUlanziModel = computed({
+  get: () => preferences.value?.ulanzi_model || 'ulanzi.d200',
+  set: (value: string) => { if (preferences.value) preferences.value.ulanzi_model = value },
+})
+const modelRestartRequired = computed(() => Boolean(startupUlanziModel.value && startupUlanziModel.value !== selectedUlanziModel.value))
 
 const TABS = ['general', 'dock', 'presses', 'new-keys', 'idle', 'profiles', 'integrations', 'cloud'] as const
 const LANGUAGES: { value: LanguageChoice, label: string | null }[] = [
@@ -146,6 +151,20 @@ async function uploadImage(event: Event) {
                 </SelectContent>
               </Select>
             </SettingRow>
+            <SettingRow :label="t('settings.general.dockModel')" :hint="t('settings.general.dockModelHint')">
+              <Select v-model="selectedUlanziModel">
+                <SelectTrigger class="w-44" :aria-label="t('settings.general.dockModel')">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ulanzi.d200">Ulanzi D200</SelectItem>
+                  <SelectItem value="ulanzi.d200x">Ulanzi D200X</SelectItem>
+                </SelectContent>
+              </Select>
+            </SettingRow>
+            <p v-if="modelRestartRequired" class="rounded-md border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200" role="status" data-model-restart>
+              {{ t('settings.general.dockModelRestart') }}
+            </p>
           </SettingsSection>
         </TabsContent>
 

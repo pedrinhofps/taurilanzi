@@ -45,6 +45,11 @@ function stopResize() {
 }
 
 const index = computed(() => props.target?.index ?? 0)
+const physicalKind = computed(() => model.value?.controls.find(control => control.index === index.value)?.kind.type)
+const physical = computed(() => physicalKind.value === 'button' || physicalKind.value === 'encoder')
+const physicalController = computed<'button' | 'encoder' | undefined>(() =>
+  physicalKind.value === 'button' || physicalKind.value === 'encoder' ? physicalKind.value : undefined,
+)
 const wide = computed(() => isWide(model.value, index.value))
 const size = computed(() => keySize(model.value, index.value))
 /** The preview has the shape of the key. */
@@ -56,7 +61,9 @@ const shape = computed(() => {
     borderRadius: keyRadius(aspect),
   }
 })
-const title = computed(() => (wide.value ? t('editor.inspector.wideKey') : t('editor.inspector.key', { number: (props.target?.index ?? 0) + 1 })))
+const title = computed(() => physical.value
+  ? t(`dock.control.${physicalKind.value}`) + ` ${index.value - (physicalKind.value === 'encoder' ? 16 : 14)}`
+  : (wide.value ? t('editor.inspector.wideKey') : t('editor.inspector.key', { number: (props.target?.index ?? 0) + 1 })))
 const pageName = computed(() => pages.value.find(p => p.id === props.target?.page)?.name ?? '')
 
 const otherPages = computed(() => pages.value.filter(p => p.id !== props.target?.page))
@@ -86,7 +93,29 @@ function choose(entry: CatalogEntry) {
   }
 }
 
+function addRightTurnList() {
+  const value = draft.value
+  if (!value) return
+  value.kind = 'two_states'
+  value.second ??= {
+    background: value.background,
+    from: value.from,
+    to: value.to,
+    angle: value.angle,
+    image: null,
+    text: null,
+    untouched: [],
+    main: null,
+    actions: [],
+    widget: null,
+    moreWidgets: [],
+  }
+}
+
 function unavailableType(entry: CatalogEntry) {
+  if (entry.plugin && !entry.pluginControllers?.some(name => name.toLowerCase() === 'keypad')) {
+    return t('actions.plugins.forDials')
+  }
   if (entry.id === 'open_page' && !otherPages.value.length) {
     return t('actions.list.unavailable.noOtherPage')
   }
@@ -133,6 +162,16 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
       {{ t('editor.inspector.noKey') }}
     </div>
 
+    <div v-else-if="!draft && physical" class="flex flex-col gap-3 p-5" data-control-actions-start>
+      <div class="flex flex-col items-center gap-2 border-b p-5">
+        <div class="grid size-16 place-items-center border-4 border-neutral-600 bg-neutral-900 shadow-inner" :class="physicalKind === 'encoder' ? 'rounded-full' : 'rounded-xl'">
+          <span v-if="physicalKind === 'encoder'" class="h-5 w-1 rounded bg-neutral-400" />
+        </div>
+        <p class="text-sm font-medium">{{ title }} · {{ pageName }}</p>
+      </div>
+      <Button @click="create">{{ t('editor.control.configure') }}</Button>
+    </div>
+
     <div v-else-if="!draft" class="flex flex-col" data-choose-type>
       <div class="flex flex-col items-center gap-2 border-b p-5">
         <div class="bg-neutral-900" :style="shape" />
@@ -166,19 +205,22 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
     <template v-else>
       <ScrollArea class="min-h-0 flex-1">
         <div class="flex flex-col items-center gap-2 border-b p-5">
-          <div :style="{ width: shape.width }">
+          <div v-if="physical" class="grid size-16 place-items-center border-4 border-neutral-600 bg-neutral-900 shadow-inner" :class="physicalKind === 'encoder' ? 'rounded-full' : 'rounded-xl'">
+            <span v-if="physicalKind === 'encoder'" class="h-5 w-1 rounded bg-neutral-400" />
+          </div>
+          <div v-else :style="{ width: shape.width }">
             <img v-if="preview" :src="preview" alt="" class="w-full" :style="{ borderRadius: shape.borderRadius }" data-key-preview>
             <div v-else class="w-full bg-neutral-900" :style="shape" />
           </div>
           <p class="text-sm font-medium">
             {{ title }} · {{ pageName }}
           </p>
-          <p class="text-xs text-muted-foreground">
+          <p v-if="!physical" class="text-xs text-muted-foreground">
             {{ t('editor.inspector.preview', { size: `${size.width} × ${size.height}` }) }}
           </p>
         </div>
 
-        <section class="flex flex-col gap-3 border-b border-sky-950/70 bg-[#0d121a] px-4 pt-3 pb-4" data-section="type">
+        <section v-if="!physical" class="flex flex-col gap-3 border-b border-sky-950/70 bg-[#0d121a] px-4 pt-3 pb-4" data-section="type">
           <h2 class="text-[11px] font-semibold tracking-wider text-sky-200/70 uppercase">
             {{ t('editor.inspector.typeSection') }}
           </h2>
@@ -187,9 +229,34 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
 
         <section class="flex flex-col gap-3 border-b border-violet-950/70 bg-[#110e18] px-4 pt-3 pb-4" data-section="actions">
           <h2 class="text-[11px] font-semibold tracking-wider text-violet-200/70 uppercase">
-            {{ t('editor.inspector.actions') }}
+            {{ t(physical ? 'editor.control.actions' : 'editor.inspector.actions') }}
           </h2>
-          <template v-if="draft.second">
+          <template v-if="physical">
+            <div class="flex flex-col gap-4" data-control-event-actions>
+              <div class="flex flex-col gap-2" data-control-event="press">
+                <p class="text-xs font-medium">{{ t('editor.control.press') }}</p>
+                <ActionList v-model="draft.actions" :page="props.target.page" :plugin-controller="physicalController" :empty="t('actions.list.empty')" />
+              </div>
+              <div class="flex flex-col gap-2" data-control-event="release">
+                <p class="text-xs font-medium">{{ t('editor.control.release') }}</p>
+                <ActionList v-model="draft.doublePress" :page="props.target.page" :no-lines="true" :plugin-controller="physicalController" :empty="t('actions.list.empty')" />
+              </div>
+              <template v-if="physicalKind === 'encoder'">
+                <div class="flex flex-col gap-2" data-control-event="left">
+                  <p class="text-xs font-medium">{{ t('editor.control.left') }}</p>
+                  <ActionList v-model="draft.longPress" :page="props.target.page" :no-lines="true" :plugin-controller="physicalController" :empty="t('actions.list.empty')" />
+                </div>
+                <div class="flex flex-col gap-2" data-control-event="right">
+                  <p class="text-xs font-medium">{{ t('editor.control.right') }}</p>
+                  <template v-if="draft.second">
+                    <ActionList v-model="draft.second.actions" :page="props.target.page" :no-lines="true" :plugin-controller="physicalController" :empty="t('actions.list.empty')" />
+                  </template>
+                  <Button v-else variant="outline" size="sm" @click="addRightTurnList">{{ t('editor.control.addRight') }}</Button>
+                </div>
+              </template>
+            </div>
+          </template>
+          <template v-else-if="draft.second">
             <p class="text-[11px] text-muted-foreground">
               {{ t('editor.inspector.actionsHint') }}
             </p>
@@ -219,7 +286,7 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
           />
         </section>
 
-        <section v-if="state" class="flex flex-col gap-4 border-b border-emerald-950/70 bg-[#0d1410] px-4 pt-3 pb-4" data-section="look">
+        <section v-if="state && !physical" class="flex flex-col gap-4 border-b border-emerald-950/70 bg-[#0d1410] px-4 pt-3 pb-4" data-section="look">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-[11px] font-semibold tracking-wider text-emerald-200/70 uppercase">
               {{ t('editor.inspector.look') }}

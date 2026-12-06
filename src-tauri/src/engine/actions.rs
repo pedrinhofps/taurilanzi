@@ -11,6 +11,7 @@ use super::gestures::Gesture;
 use super::runtime::Engine;
 use crate::actions;
 use crate::config::{Action, AssetStore, Config, Integration, Key, Profile, rules};
+use crate::driver::ControlInputKind;
 use crate::plugins::{event, key_fields, settings_object};
 
 const MAX_DELAY_MS: u32 = 60_000;
@@ -19,6 +20,15 @@ impl Engine {
     /// On a thread of their own, because opening apps or waiting takes time. Steps that move the
     /// dock come back to the engine as inputs, so they still happen in the order of the list.
     pub(super) fn run_actions(&self, list: Vec<Action>, slot: KeySlot) {
+        self.run_input_actions(list, slot, None);
+    }
+
+    pub(super) fn run_input_actions(
+        &self,
+        list: Vec<Action>,
+        slot: KeySlot,
+        input: Option<ControlInputKind>,
+    ) {
         if list.is_empty() {
             return;
         }
@@ -29,6 +39,12 @@ impl Engine {
             .iter()
             .filter_map(|action| match action {
                 Action::Plugin { action, id, .. } => {
+                    if input.is_some() && !self.config.device_of_page(slot.page)
+                        .and_then(|device| self.model_of(device))
+                        .is_some_and(|model| self.plugin_runs_on(action, model, slot.index))
+                    {
+                        return None;
+                    }
                     Some((*id, self.placement(action, slot.page, slot.index, *id)))
                 }
                 _ => None,
@@ -43,23 +59,24 @@ impl Engine {
                     ..
                 } = &action
                 {
-                    if let Some(host) = &plugins
-                        && let Some(combo) = host.shortcut(action, settings)
-                    {
+                    let (Some(host), Some((instance, dock))) = (&plugins, placements.get(id)) else {
+                        continue;
+                    };
+                    if let Some(combo) = host.shortcut(action, settings) {
                         if let Err(err) = actions::press_hotkey(&combo) {
                             warn!("plugin shortcut {action}: {err}");
                         }
-                    } else if let Some(host) = &plugins
-                        && let Some((instance, dock)) = placements.get(id)
-                    {
-                        host.to_main(
-                            &host.plugin_id(action),
-                            &event(
-                                "run",
-                                instance,
-                                key_fields(&settings_object(settings), dock),
-                            ),
-                        );
+                    } else {
+                        let fields = key_fields(&settings_object(settings), dock);
+                        let plugin = host.plugin_id(action);
+                        if let Some(input) = input {
+                            let events = super::plugins::physical_plugin_events(
+                                input, instance, fields, dock.controller, host.stream_deck(action),
+                            );
+                            host.to_main_events(&plugin, &events);
+                        } else {
+                            host.to_main(&plugin, &event("run", instance, fields));
+                        }
                     }
                     continue;
                 }
@@ -147,14 +164,39 @@ impl Engine {
     }
 }
 
-/// Each list of a key follows the rules of a list; the line on the canvas is only for a simple
-/// press, and two states do not mix with gestures. The rest is what the editor could make.
+/// Each list follows the rules of a list. Only physical D200X encoders may combine gestures and
+/// a second-state action list, where those lists mean separate hardware inputs.
 pub(super) fn check_key(
     config: &Config,
     profile: &Profile,
     page: Uuid,
     key: &Key,
     assets: &AssetStore,
+) -> Result<(), CommandError> {
+    check_key_lists(config, profile, page, key, assets, false, false)
+}
+
+/// Physical D200X controls use the gesture lists and second-state list as independent input
+/// bindings; LCD keys and all other models retain the mutually exclusive key behavior.
+pub(super) fn check_control_input_key(
+    config: &Config,
+    profile: &Profile,
+    page: Uuid,
+    key: &Key,
+    assets: &AssetStore,
+    independent_encoder_inputs: bool,
+) -> Result<(), CommandError> {
+    check_key_lists(config, profile, page, key, assets, true, independent_encoder_inputs)
+}
+
+fn check_key_lists(
+    config: &Config,
+    profile: &Profile,
+    page: Uuid,
+    key: &Key,
+    assets: &AssetStore,
+    physical_control: bool,
+    independent_encoder_inputs: bool,
 ) -> Result<(), CommandError> {
     check_actions(config, profile, page, &key.actions)?;
     let plugins = key
@@ -167,15 +209,20 @@ pub(super) fn check_key(
             "a key can hold one plugin action at most",
         ));
     }
-    if plugins == 1 && key.second_state.is_some() {
+    if plugins == 1 && key.second_state.is_some() && !independent_encoder_inputs {
         return Err(CommandError::InvalidActions(
             "a key of a plugin cannot have two states: the plugin draws it",
         ));
     }
-    if key.second_state.is_some() && key.has_gestures() {
+    if key.second_state.is_some() && key.has_gestures() && !independent_encoder_inputs {
         return Err(CommandError::InvalidActions(
             "a key with two states cannot have gestures",
         ));
+    }
+    if physical_control && !independent_encoder_inputs
+        && (!key.long_press.is_empty() || key.second_state.is_some())
+    {
+        return Err(CommandError::InvalidActions("buttons only have press and release actions"));
     }
     let others = [&key.double_press, &key.long_press]
         .into_iter()
@@ -186,17 +233,22 @@ pub(super) fn check_key(
                 "only a simple press can lead to a page of the canvas",
             ));
         }
-        if list.iter().any(|a| matches!(a, Action::Plugin { .. })) {
+        if !physical_control && list.iter().any(|a| matches!(a, Action::Plugin { .. })) {
             return Err(CommandError::InvalidActions(
                 "a plugin action only goes in the list of a simple press",
             ));
         }
+        if physical_control && list.iter().filter(|a| matches!(a, Action::Plugin { .. })).count() > 1 {
+            return Err(CommandError::InvalidActions("an event can hold one plugin action at most"));
+        }
         check_actions(config, profile, page, list)?;
     }
-    Ok(rules::check_key(
-        key,
-        &rules::KnownAssets::new(assets, &config.profiles),
-    )?)
+    let known_assets = rules::KnownAssets::new(assets, &config.profiles);
+    Ok(if physical_control {
+        rules::check_control_key(key, &known_assets)
+    } else {
+        rules::check_key(key, &known_assets)
+    }?)
 }
 
 /// A key may move the dock once, only to another page of its profile, and never from inside
@@ -423,6 +475,69 @@ mod tests {
     }
 
     #[test]
+    fn independent_control_actions_are_allowed_only_through_control_validation() {
+        use crate::config::{Appearance, KeyState};
+        use crate::render::{Background, Color};
+
+        let config = config();
+        let p = &config.profiles[0];
+        let home = p.pages[0].id;
+        let look = || Appearance {
+            background: Background::Solid { color: Color::BLACK },
+            layers: Vec::new(),
+        };
+        let key = Key {
+            kind: Some(crate::config::KeyKind::TwoStates),
+            appearance: look(),
+            actions: vec![Action::Home],
+            double_press: vec![Action::Back],
+            long_press: vec![Action::NextPage],
+            second_state: Some(KeyState { appearance: look(), actions: vec![Action::PreviousPage] }),
+        };
+        let (_dir, assets) = assets();
+        let encoded = serde_json::to_vec(&key).unwrap();
+        let loaded: Key = serde_json::from_slice(&encoded).unwrap();
+        assert_eq!(loaded, key, "all event lists survive config serialization");
+        assert!(check_key(&config, p, home, &key, &assets).is_err(), "ordinary keys keep the exclusivity rule");
+        assert!(check_control_input_key(&config, p, home, &key, &assets, true).is_ok());
+        let plugin = Action::Plugin {
+            action: "com.example.plugin.action".into(),
+            id: Uuid::new_v4(),
+            settings: serde_json::Value::Null,
+            resources: serde_json::Value::Null,
+        };
+        let binding = || match plugin.clone() {
+            Action::Plugin { action, settings, resources, .. } => Action::Plugin {
+                action, id: Uuid::new_v4(), settings, resources,
+            },
+            _ => unreachable!(),
+        };
+        let with_plugin = Key {
+            actions: vec![binding()],
+            double_press: vec![binding()],
+            long_press: vec![binding()],
+            second_state: Some(KeyState { appearance: look(), actions: vec![binding()] }),
+            ..key
+        };
+        assert!(check_key(&config, p, home, &with_plugin, &assets).is_err());
+        assert!(check_control_input_key(&config, p, home, &with_plugin, &assets, true).is_ok());
+        assert!(check_control_input_key(&config, p, home, &with_plugin, &assets, false).is_err(), "buttons cannot have encoder event lists");
+
+        let button = Key {
+            kind: Some(crate::config::KeyKind::Basic),
+            appearance: look(),
+            actions: vec![Action::Home],
+            double_press: vec![Action::Back],
+            long_press: Vec::new(),
+            second_state: None,
+        };
+        assert!(check_control_input_key(&config, p, home, &button, &assets, false).is_ok());
+        let button_plugin = Key { actions: vec![binding()], double_press: vec![binding()], ..button };
+        assert!(check_key(&config, p, home, &button_plugin, &assets).is_err());
+        assert!(check_control_input_key(&config, p, home, &button_plugin, &assets, false).is_ok());
+    }
+
+    #[test]
     fn random_picks_only_from_actions_that_stay_on_the_page() {
         let config = config();
         let p = &config.profiles[0];
@@ -543,7 +658,20 @@ mod tests {
         for profile in &config.profiles {
             for page in &profile.pages {
                 for (index, key) in &page.keys {
-                    if let Err(err) = check_key(&config, profile, page.id, key, &store.assets) {
+                    let control_kind = config.device(profile.device)
+                        .filter(|device| device.model == "ulanzi.d200x")
+                        .and_then(|device| crate::driver::model(&device.model))
+                        .and_then(|model| model.control(*index))
+                        .map(|control| control.kind);
+                    let encoder = control_kind == Some(crate::driver::ControlKind::Encoder);
+                    let physical_control = encoder
+                        || control_kind == Some(crate::driver::ControlKind::Button);
+                    let result = if physical_control {
+                        check_control_input_key(&config, profile, page.id, key, &store.assets, encoder)
+                    } else {
+                        check_key(&config, profile, page.id, key, &store.assets)
+                    };
+                    if let Err(err) = result {
                         problems.push(format!(
                             "{} / {} / key {index}: {err}",
                             profile.name, page.name

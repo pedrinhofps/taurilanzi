@@ -435,6 +435,7 @@ mod tests {
     fn fields(settings: &Value, wide: bool) -> Value {
         let dock = KeyDock {
             model: "D200".into(),
+            controller: "Keypad",
             width: if wide { 452 } else { 196 },
             height: 196,
         };

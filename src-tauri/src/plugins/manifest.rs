@@ -420,6 +420,14 @@ impl ActionManifest {
                 .any(|c| c.eq_ignore_ascii_case("keypad"))
     }
 
+    /// Whether the manifest explicitly supports a physical controller. Empty controller lists
+    /// retain their historical Keypad meaning and do not imply buttons or encoders.
+    pub fn supports_controller(&self, controller: &str) -> bool {
+        self.controllers
+            .iter()
+            .any(|c| c.eq_ignore_ascii_case(controller))
+    }
+
     /// Whether the action can go on a dock of this model, as the `Devices` list says.
     pub fn supports_device(&self, model: &str) -> bool {
         let excluded = self
@@ -533,6 +541,8 @@ mod tests {
         assert!(act.devices.is_empty());
         assert_eq!(dial.state, 0);
         assert!(!dial.supports_keys());
+        assert!(dial.supports_controller("encoder"));
+        assert!(!dial.supports_controller("Button"));
     }
 
     #[test]

@@ -15,7 +15,17 @@ const PAGE_NUMBER: &str = "{page_number}";
 /// the engine also needs to know about the rest of the configuration (pages, profiles, servers)
 /// it checks itself.
 pub fn check_key(key: &Key, assets: &impl Assets) -> Result<(), Problem> {
-    check_kind(key)?;
+    check_key_for_control(key, assets, false)
+}
+
+/// D200X encoders use the second-state action list for right turns alongside the gesture lists.
+/// Their lack of a display also means a press plugin action is not a second visual state.
+pub fn check_control_key(key: &Key, assets: &impl Assets) -> Result<(), Problem> {
+    check_key_for_control(key, assets, true)
+}
+
+fn check_key_for_control(key: &Key, assets: &impl Assets, physical_control: bool) -> Result<(), Problem> {
+    check_kind(key, physical_control)?;
     check_appearance(&key.appearance, assets).map_err(|problem| problem.within("appearance"))?;
     if let Some(state) = &key.second_state {
         check_appearance(&state.appearance, assets)
@@ -103,7 +113,7 @@ fn shows_page_number(look: &Appearance) -> bool {
     )
 }
 
-fn check_kind(key: &Key) -> Result<(), Problem> {
+fn check_kind(key: &Key, physical_control: bool) -> Result<(), Problem> {
     let kind = kind_of(key);
     let name = kind_name(kind);
     let widgets = key.appearance.widgets().count();
@@ -133,12 +143,12 @@ fn check_kind(key: &Key) -> Result<(), Problem> {
              follow their action have one"
         ));
     }
-    check_faces(key, kind, name)
+    check_faces(key, kind, name, physical_control)
 }
 
 /// An action that draws the key can only be what an `action` key is: its first action, which a
 /// key saved without a kind finds wherever it is.
-fn check_faces(key: &Key, kind: KeyKind, name: &str) -> Result<(), Problem> {
+fn check_faces(key: &Key, kind: KeyKind, name: &str, physical_control: bool) -> Result<(), Problem> {
     let allowed = match (kind, key.kind, &key.second_state) {
         (_, _, Some(_)) => None,
         (KeyKind::Action, Some(_), None) => Some(0),
@@ -147,6 +157,9 @@ fn check_faces(key: &Key, kind: KeyKind, name: &str) -> Result<(), Problem> {
     };
     for (place, list) in lists(key) {
         for (i, action) in list.iter().enumerate() {
+            if physical_control && matches!(action, Action::Plugin { .. }) {
+                continue;
+            }
             if draws_key(action) && !(place == "actions" && Some(i) == allowed) {
                 let action = tag(action, "type");
                 return fail(format!(

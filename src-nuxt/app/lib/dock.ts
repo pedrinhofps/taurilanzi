@@ -6,7 +6,23 @@ const WIDE = 1.6
 /** The size a key on `index` is drawn at. */
 export function keySize(model: DeviceModel | null, index: number) {
   const control = model?.controls.find(c => c.index === index)
-  return control ? control.kind.image : { width: 196, height: 196 }
+  return control?.kind.type === 'key' ? control.kind.image : { width: 196, height: 196 }
+}
+
+export function hasScreen(control: Control) {
+  return control.kind.type === 'key'
+}
+
+export function physicalPlacement(index: number) {
+  const positions: Record<number, { left: string, width: string }> = {
+    15: { left: '10%', width: '14%' },
+    16: { left: '27%', width: '14%' },
+    17: { left: '51%', width: '14%' },
+    18: { left: '68%', width: '14%' },
+    19: { left: '85%', width: '14%' },
+  }
+  const position = positions[index] ?? { left: '0%', width: '14%' }
+  return { left: position.left, top: '10%', width: position.width, height: '80%' }
 }
 
 /** Width over height of the key on `index`. */
@@ -38,6 +54,10 @@ export function placement(model: DeviceModel, control: Control) {
 
 /** How plugins name the key on `index`: its column and row, `2_1`. */
 export function keyName(model: DeviceModel | null, index: number) {
-  const cell = model?.controls.find(c => c.index === index)?.cell
+  const control = model?.controls.find(c => c.index === index)
+  if (model && control?.kind && control.kind.type !== 'key') {
+    return `${index % model.columns}_${Math.floor(index / model.columns)}`
+  }
+  const cell = control?.cell
   return cell ? `${cell.column}_${cell.row}` : `${index % 5}_${Math.floor(index / 5)}`
 }

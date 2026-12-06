@@ -19,7 +19,7 @@ use super::python;
 use super::registry::{Plugin, Registry};
 use super::server;
 use super::ulanzi::protocol::settings_object;
-use crate::driver::DeviceModel;
+use crate::driver::{ControlKind, DeviceModel};
 
 pub struct PluginsSetup {
     pub data_dir: PathBuf,
@@ -130,8 +130,10 @@ pub struct PluginActionInfo {
     pub icon: Option<String>,
     /// Its property inspector page, relative to the plugin folder.
     pub inspector: Option<String>,
-    /// The dock models it can go on a key of, by id: dials are not supported yet.
+    /// Dock models where at least one declared controller is available, by id.
     pub models: Vec<String>,
+    /// Exact controller capabilities declared by the plugin manifest (for example Keypad/Encoder).
+    pub controllers: Vec<String>,
     /// What a new key of it starts with.
     #[specta(type = specta_typescript::Any)]
     pub settings: serde_json::Value,
@@ -271,9 +273,10 @@ impl Plugins {
                                 .filter(|p| !p.is_empty()),
                             models: crate::driver::models()
                                 .iter()
-                                .filter(|model| a.supports_keys() && runs_on(a, model))
+                                .filter(|model| action_fits_model(a, plugin.protocol, model))
                                 .map(|model| model.id.to_owned())
                                 .collect(),
+                            controllers: a.controllers.clone(),
                             settings: settings_object(&a.settings),
                             visible: a.visible_in_actions_list,
                         })
@@ -405,4 +408,43 @@ impl Plugins {
 /// Whether an action can go on a dock of this model, as its manifest's `Devices` says.
 pub fn runs_on(action: &ActionManifest, model: &DeviceModel) -> bool {
     action.supports_device(model.plugins.ulanzi_model.unwrap_or(model.name))
+}
+
+fn action_fits_model(action: &ActionManifest, protocol: Protocol, model: &DeviceModel) -> bool {
+    runs_on(action, model)
+        && model.controls.iter().any(|control| action_controller(action, protocol, control.kind).is_some())
+}
+
+pub fn action_controller(
+    action: &ActionManifest,
+    protocol: Protocol,
+    control: ControlKind,
+) -> Option<&'static str> {
+    if protocol == Protocol::Ulanzi
+        && control == ControlKind::Encoder
+        && action.supports_controller("Encoder")
+    {
+        Some("Encoder")
+    } else {
+        action.supports_keys().then_some("Keypad")
+    }
+}
+
+#[cfg(test)]
+mod controller_tests {
+    use super::*;
+
+    #[test]
+    fn encoder_catalog_respects_the_device_list_and_protocol() {
+        let action = serde_json::from_value(serde_json::json!({
+            "Controllers": ["Encoder"],
+            "Devices": ["D200X"]
+        })).unwrap();
+        let d200x = crate::driver::ulanzi::models::d200x();
+        let d200 = crate::driver::ulanzi::models::d200();
+        assert!(action_fits_model(&action, Protocol::Ulanzi, &d200x));
+        assert!(!action_fits_model(&action, Protocol::Ulanzi, &d200));
+        assert!(!action_fits_model(&action, Protocol::StreamDeck, &d200x));
+        assert_eq!(action_controller(&action, Protocol::Ulanzi, ControlKind::Button), None);
+    }
 }

@@ -47,6 +47,8 @@ pub struct RecommendParams {
 pub struct KeySettingsParams {
     pub page: String,
     pub index: u8,
+    /// The plugin placement id from the key. Omit it to edit the press binding.
+    pub placement: Option<String>,
     /// The settings of the plugin action on that key, whole. Hidden values sent back unchanged
     /// keep what they had.
     pub settings: Value,
@@ -93,6 +95,7 @@ impl Assistant {
                         "name": action.name,
                         "tooltip": action.tooltip,
                         "models": action.models,
+                        "controllers": action.controllers,
                         "has_inspector": action.inspector.is_some(),
                         "default_settings": action.settings,
                     })).collect::<Vec<_>>(),
@@ -138,7 +141,7 @@ impl Assistant {
             .iter()
             .flat_map(|p| &p.pages)
             .flat_map(|page| page.keys.values())
-            .flat_map(|key| &key.actions)
+            .flat_map(crate::config::Key::all_actions)
             .filter_map(|a| match a {
                 Action::Plugin {
                     action, settings, ..
@@ -157,6 +160,7 @@ impl Assistant {
             "name": action.name,
             "tooltip": action.tooltip,
             "models": action.models,
+            "controllers": action.controllers,
             "default_settings": action.settings,
             "settings_of_existing_keys": examples,
             "inspector": inspector,
@@ -184,8 +188,15 @@ impl Assistant {
             Ok(None) => return refused("that slot is empty"),
             Err(err) => return refused(err),
         };
-        let Some((placement, old)) = key.actions.iter().find_map(|a| match a {
-            Action::Plugin { id, settings, .. } => Some((*id, settings.clone())),
+        let placement = match params.placement.as_deref().map(|id| parse_id(id, "placement")).transpose() {
+            Ok(placement) => placement,
+            Err(err) => return refused(err),
+        };
+        let limit = if placement.is_some() { usize::MAX } else { key.actions.len() };
+        let Some((placement, old)) = key.all_actions().take(limit).find_map(|a| match a {
+            Action::Plugin { id, settings, .. } if placement.is_none_or(|wanted| *id == wanted) => {
+                Some((*id, settings.clone()))
+            }
             _ => None,
         }) else {
             return refused("that key has no plugin action");

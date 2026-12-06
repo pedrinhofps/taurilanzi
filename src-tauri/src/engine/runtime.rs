@@ -20,7 +20,7 @@ use super::history::{History, Target};
 use super::key_widgets::KeyWidgets;
 use super::live::Live;
 use super::pages::NewPage;
-use super::plugins::{PluginKeys, plugin_action};
+use super::plugins::{PluginKeys, plugin_bindings};
 use super::profiles::NewProfile;
 use super::results::Results;
 use super::screen::ScreenMode;
@@ -538,7 +538,7 @@ impl Engine {
                 .flat_map(|page| {
                     page.keys
                         .iter()
-                        .filter(|(_, key)| !self.runs_here(page.id, key))
+                        .filter(|(index, key)| !self.runs_here(page.id, **index, key))
                         .map(|(&index, _)| KeySlot {
                             page: page.id,
                             index,
@@ -577,27 +577,39 @@ impl Engine {
         self.check_index(device, index)?;
         let mut key = key;
         if let Some(key) = &mut key {
-            check_key(
-                &self.config,
-                self.owner(page)?,
-                page,
-                key,
-                &self.store.assets,
-            )?;
+            let control_kind = self
+                .model_of(device)
+                .filter(|model| model.id == "ulanzi.d200x")
+                .and_then(|model| model.control(index))
+                .map(|control| control.kind);
+            let encoder = control_kind == Some(crate::driver::ControlKind::Encoder);
+            let physical_control = encoder
+                || control_kind == Some(crate::driver::ControlKind::Button);
+            if physical_control {
+                let model = self.model_of(device).ok_or(CommandError::UnknownDevice(device))?;
+                if !self.key_runs_on(key, model, index) {
+                    return Err(CommandError::InvalidActions("the plugin does not support this control"));
+                }
+                super::actions::check_control_input_key(
+                    &self.config, self.owner(page)?, page, key, &self.store.assets, encoder,
+                )?;
+            } else {
+                check_key(&self.config, self.owner(page)?, page, key, &self.store.assets)?;
+            }
             self.keep_plugin_settings(key);
-            let here: Vec<Uuid> = self
-                .owner(page)?
-                .page(page)
-                .and_then(|p| p.keys.get(&index))
-                .map(|k| plugin_action(k).map(|(_, id, _)| id).into_iter().collect())
-                .unwrap_or_default();
-            let elsewhere: Vec<Uuid> = self
-                .used_plugin_ids()
-                .into_iter()
-                .filter(|id| !here.contains(id))
-                .collect();
-            if plugin_action(key).is_some_and(|(_, id, _)| elsewhere.contains(&id)) {
-                Self::renew_plugin_ids(std::iter::once(&mut *key));
+            let mut used = self.used_plugin_ids();
+            if let Some(previous) = self.owner(page)?.page(page).and_then(|p| p.keys.get(&index)) {
+                for (_, id, _) in plugin_bindings(previous) {
+                    used.remove(&id);
+                }
+            }
+            for action in super::transfer::actions_mut(key) {
+                if let crate::config::Action::Plugin { id, .. } = action
+                    && !used.insert(*id)
+                {
+                    *id = Uuid::new_v4();
+                    used.insert(*id);
+                }
             }
         }
         let target = self
@@ -612,6 +624,7 @@ impl Engine {
 
         if !self.applying
             && let Some(session) = self.docks.get(device)
+            && session.model.image_size(index).is_some()
             && session.screen.showing_keys()
             && self.current_page_id(device) == page
         {
@@ -959,7 +972,7 @@ impl Engine {
         }
     }
 
-    fn key(&self, device: Uuid, index: u8) -> Option<&Key> {
+    pub(super) fn key(&self, device: Uuid, index: u8) -> Option<&Key> {
         self.current_page(device)?.keys.get(&index)
     }
 
@@ -1043,6 +1056,9 @@ impl Engine {
         let model = session.model;
         let mut images = BTreeMap::new();
         for index in indexes {
+            if model.image_size(index).is_none() {
+                continue;
+            }
             let Some(design) = self.design_for(device, index) else {
                 continue;
             };
@@ -1082,7 +1098,7 @@ impl Engine {
         if let Some(ok) = self.result_of(page, index) {
             design.layers.push(Layer::Status { ok });
         }
-        if !self.runs_here(page, key) {
+        if !self.runs_here(page, index, key) {
             design.layers.push(Layer::Unsupported);
         }
         design
@@ -1192,11 +1208,11 @@ impl Engine {
     }
 
     /// Whether a key of `page` can do what it does on the page's dock.
-    pub(super) fn runs_here(&self, page: Uuid, key: &Key) -> bool {
+    pub(super) fn runs_here(&self, page: Uuid, index: u8, key: &Key) -> bool {
         self.config
             .device_of_page(page)
             .and_then(|device| self.model_of(device))
-            .is_none_or(|model| self.key_runs_on(key, model))
+            .is_none_or(|model| self.key_runs_on(key, model, index))
     }
 
     /// Whether a dock has a control at `index`.

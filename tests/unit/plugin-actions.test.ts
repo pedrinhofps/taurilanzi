@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Puzzle } from '@lucide/vue'
 import type { DeviceModel, PluginActionInfo, PluginCatalog, PluginInfo } from '../../src-nuxt/app/ipc/bindings'
-import { catalogOf, findAction, inspectorUrl, newPluginAction, pluginImage } from '../../src-nuxt/app/lib/actions/plugins'
+import { actionPickerEntries, catalogOf, findAction, inspectorController, inspectorUrl, newPluginAction, pluginImage } from '../../src-nuxt/app/lib/actions/plugins'
 import { keyName } from '../../src-nuxt/app/lib/dock'
 
 function action(changes: Partial<PluginActionInfo> = {}): PluginActionInfo {
@@ -12,6 +12,7 @@ function action(changes: Partial<PluginActionInfo> = {}): PluginActionInfo {
     icon: 'images/icon.svg',
     inspector: 'inspector/inspector.html',
     models: ['ulanzi.d200'],
+    controllers: ['Keypad'],
     settings: {},
     visible: true,
     ...changes,
@@ -73,6 +74,13 @@ test('the inspector opens from the host with the query of Ulanzi Studio', () => 
   expect(inspectorUrl(catalog(), plugin(), action({ inspector: null }), at, 'x')).toBeNull()
 })
 
+test('the property inspector gets the controller used by the physical action', () => {
+  expect(inspectorController(action({ controllers: ['Keypad', 'Encoder'] }), 'encoder')).toBe('Encoder')
+  expect(inspectorController(action({ controllers: ['Keypad'] }), 'encoder')).toBe('Keypad')
+  const url = new URL(inspectorUrl(catalog(), plugin(), action(), { ...at, controller: 'Encoder' }, 'encoder')!)
+  expect(url.searchParams.get('controller')).toBe('Encoder')
+})
+
 test('finds an action and its plugin in the catalog', () => {
   const list = catalog()
   expect(findAction(list, 'com.taurilanzi.e2e.counter.count')).toEqual({ plugin: list.plugins[0]!, action: list.plugins[0]!.actions[0]! })
@@ -110,7 +118,7 @@ test('each plugin with actions is a section of the catalog', () => {
     ['plugin:com.taurilanzi.e2e.images.show', 'plugin:com.taurilanzi.e2e.images', 'Contar', 'Imágenes'],
   ])
   const [counter, shown] = entries
-  expect(counter).toMatchObject({ icon: Puzzle, plugin: true, modal: true, soon: undefined, keywords: ['plugin', 'Contador', 'Taurilanzi'] })
+  expect(counter).toMatchObject({ icon: Puzzle, plugin: true, pluginControllers: ['Keypad'], modal: true, soon: undefined, keywords: ['plugin', 'Contador', 'Taurilanzi'] })
   expect(counter!.create!({ otherPages: [], profiles: [] })).toMatchObject({ type: 'plugin', action: 'com.taurilanzi.e2e.counter.count' })
   expect(counter!.matches!({ type: 'plugin', action: 'com.taurilanzi.e2e.counter.count', id: 'x', settings: {} })).toBe(true)
   expect(counter!.matches!({ type: 'plugin', action: 'com.taurilanzi.e2e.images.show', id: 'x', settings: {} })).toBe(false)
@@ -130,7 +138,7 @@ test('actions a plugin hides are known on keys but never offered', () => {
 })
 
 test('actions that cannot run here are shown but not offered', () => {
-  const dial = action({ uuid: 'com.taurilanzi.e2e.counter.dial', models: [] })
+  const dial = action({ uuid: 'com.taurilanzi.e2e.counter.dial', models: [], controllers: ['Encoder'] })
   const reason = 'Hace falta Node 20 o posterior'
   const { entries } = catalogOf(catalog([
     plugin({ actions: [action(), dial] }),
@@ -142,6 +150,23 @@ test('actions that cannot run here are shown but not offered', () => {
   expect(turns).toContain('diales')
   expect(python).toBe(reason)
   expect(restarting).toBeUndefined()
+})
+
+test('the physical action picker includes compatible installed plugin categories and entries', () => {
+  const models = ['ulanzi.d200x']
+  const dial = action({ uuid: 'example.spotify.dial', controllers: ['Encoder'], models })
+  const sound = action({ uuid: 'example.soundpad.play', models })
+  const hidden = action({ uuid: 'example.spotify.hidden', controllers: ['Encoder'], models, visible: false })
+  const { sections, entries } = catalogOf(catalog([
+    plugin({ id: 'example.spotify', actions: [dial, hidden] }),
+    plugin({ id: 'example.soundpad', protocol: 'stream_deck', actions: [sound] }),
+  ]), () => 'ulanzi.d200x')
+  const encoders = actionPickerEntries(entries, 'encoder').filter(entry => !entry.soon)
+  expect(encoders.map(entry => entry.id)).toEqual(['plugin:example.spotify.dial', 'plugin:example.soundpad.play'])
+  expect(sections.filter(section => encoders.some(entry => entry.section === section.id)).map(section => section.id))
+    .toEqual(['plugin:example.spotify', 'plugin:example.soundpad'])
+  expect(actionPickerEntries(entries, 'button').map(entry => entry.id)).toEqual(['plugin:example.soundpad.play'])
+  expect(actionPickerEntries(entries)).toEqual([])
 })
 
 test('images of plugins encode their paths', () => {

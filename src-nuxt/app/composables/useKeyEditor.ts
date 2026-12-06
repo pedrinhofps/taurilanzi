@@ -202,9 +202,9 @@ export function kindOf(key: DeepReadonly<Key>): { kind: KeyKind, actions: DeepRe
   return { kind: actions.length ? 'action' : 'basic', actions }
 }
 
-export function draftFromKey(key: DeepReadonly<Key>): KeyDraft {
+export function draftFromKey(key: DeepReadonly<Key>, physical = false): KeyDraft {
   const { kind, actions } = kindOf(key)
-  const hasMain = kind === 'action'
+  const hasMain = kind === 'action' && !physical
   return {
     kind,
     ...stateFrom(key.appearance, actions, hasMain),
@@ -269,20 +269,20 @@ function cleanActions(actions: Action[]): Action[] {
   return actions.map(a => (a.type === 'open_url' ? { ...a, url: a.url.trim() } : { ...a }))
 }
 
-export function keyFromDraft(draft: KeyDraft): Key {
+export function keyFromDraft(draft: KeyDraft, independentControlInputs = false): Key {
   return {
     kind: draft.kind,
     appearance: appearanceFrom(draft),
     actions: cleanActions(pressActions(draft)),
-    double_press: draft.second ? [] : cleanActions(draft.doublePress),
-    long_press: draft.second ? [] : cleanActions(draft.longPress),
+    double_press: draft.second && !independentControlInputs ? [] : cleanActions(draft.doublePress),
+    long_press: draft.second && !independentControlInputs ? [] : cleanActions(draft.longPress),
     second_state: draft.second ? { appearance: appearanceFrom(draft.second), actions: cleanActions(pressActions(draft.second)) } : null,
   }
 }
 
 /** A key as the editor would save it, to tell real changes from what reading it fills in. */
-export function normalized(key: DeepReadonly<Key> | null | undefined): string {
-  return canonical(key ? keyFromDraft(draftFromKey(key)) : null)
+export function normalized(key: DeepReadonly<Key> | null | undefined, independentControlInputs = false): string {
+  return canonical(key ? keyFromDraft(draftFromKey(key), independentControlInputs) : null)
 }
 
 export function urlError(url: string): string | null {
@@ -309,8 +309,10 @@ export function actionsError(actions: Action[], servers?: string[]): string | nu
 
 /** What is missing for the whole key to be saved: every list follows the rules of a list, and
  * only the simple press can lead to a page of the canvas. */
-export function keyDraftError(draft: KeyDraft, servers?: string[]): string | null {
-  const others = draft.second ? [pressActions(draft.second)] : [draft.doublePress, draft.longPress]
+export function keyDraftError(draft: KeyDraft, servers?: string[], independentControlInputs = false): string | null {
+  const others = draft.second
+    ? independentControlInputs ? [draft.doublePress, draft.longPress, pressActions(draft.second)] : [pressActions(draft.second)]
+    : [draft.doublePress, draft.longPress]
   if (others.some(list => list.some(a => a.type === 'open_page'))) {
     return t('editor.validation.pageOnlyOnPress')
   }
@@ -383,7 +385,17 @@ function clean(value: unknown): unknown {
 
 /** Editing state for one key: draft, live preview drawn by the renderer, saved as it changes. */
 export function useKeyEditor(target: Ref<KeyRef | null>) {
-  const { snapshot, upload, previewUrl, redraws } = useEngine()
+  const { snapshot, upload, previewUrl, redraws, model } = useEngine()
+  const physicalControl = computed(() => {
+    const kind = model.value?.controls.find(control => control.index === target.value?.index)?.kind.type
+    return kind === 'button' || kind === 'encoder'
+  })
+  const independentControlInputs = computed(() => {
+    const index = target.value?.index
+    return model.value?.id === 'ulanzi.d200x'
+      && index !== undefined
+      && model.value.controls.some(control => control.index === index && control.kind.type === 'encoder')
+  })
 
   // Plugins draw the keys of the page being edited too, so their previews are live off the dock.
   watch(() => target.value?.page ?? null, (page) => {
@@ -413,15 +425,15 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
 
   function load() {
     clearTimeout(timer)
-    draft.value = stored.value ? draftFromKey(stored.value) : null
-    known.value = normalized(stored.value)
+    draft.value = stored.value ? draftFromKey(stored.value, physicalControl.value) : null
+    known.value = normalized(stored.value, independentControlInputs.value)
     status.value = 'saved'
     error.value = null
   }
 
-  const dirty = computed(() => Boolean(draft.value) && canonical(keyFromDraft(draft.value!)) !== known.value)
+  const dirty = computed(() => Boolean(draft.value) && canonical(keyFromDraft(draft.value!, independentControlInputs.value)) !== known.value)
   const servers = computed(() => (snapshot.value?.integrations ?? []).map(server => server.id))
-  const invalid = computed(() => (draft.value ? keyDraftError(draft.value, servers.value) : null))
+  const invalid = computed(() => (draft.value ? keyDraftError(draft.value, servers.value, independentControlInputs.value) : null))
   /** Which state the inspector shows and edits, for a key of two. */
   const editing = ref<0 | 1>(0)
   /** Which of the widgets of that state the inspector edits, and so the preview shows. */
@@ -451,10 +463,10 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
   /** Saves now what is waiting, for the key being edited until now. */
   function flush(ref = target.value, value = draft.value) {
     clearTimeout(timer)
-    if (status.value !== 'pending' || !ref || !value || keyDraftError(value, servers.value)) {
+    if (status.value !== 'pending' || !ref || !value || keyDraftError(value, servers.value, independentControlInputs.value)) {
       return
     }
-    save(ref, keyFromDraft(value))
+    save(ref, keyFromDraft(value, independentControlInputs.value))
   }
 
   watch(() => target.value && `${target.value.page}:${target.value.index}`, (_, previous) => {
@@ -467,7 +479,7 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
   }, { immediate: true })
 
   watch(stored, (key) => {
-    const incoming = normalized(key)
+    const incoming = normalized(key, independentControlInputs.value)
     const echo = sent.indexOf(incoming)
     if (echo !== -1) {
       sent = sent.slice(echo + 1)
@@ -479,7 +491,7 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
     if (status.value === 'pending' && key && draft.value) {
       // A line drawn on the canvas while this key has changes waiting to be saved.
       known.value = incoming
-      const fresh = draftFromKey(key)
+      const fresh = draftFromKey(key, physicalControl.value)
       draft.value.main = fresh.main
       draft.value.actions = fresh.actions
       return
@@ -574,6 +586,23 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
 
   function create() {
     draft.value = emptyDraft(snapshot.value!.preferences.new_keys as NewKeyStyle)
+    if (independentControlInputs.value && model.value?.controls.find(control => control.index === target.value?.index)?.kind.type === 'encoder') {
+      const state = draft.value
+      state.kind = 'two_states'
+      state.second = {
+        background: state.background,
+        from: state.from,
+        to: state.to,
+        angle: state.angle,
+        image: null,
+        text: null,
+        untouched: [],
+        main: null,
+        actions: [],
+        widget: null,
+        moreWidgets: [],
+      }
+    }
   }
 
   async function clear() {

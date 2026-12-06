@@ -11,7 +11,7 @@ use super::runtime::Engine;
 use super::screen::Screen;
 use super::snapshot::EngineEvent;
 use crate::config::{Config, DeviceSettings, KnownDevice, derived_id, dock_id, starter_profile};
-use crate::driver::{ConnectionId, DeviceInfo, DeviceModel, Dock, DockEvent, Event};
+use crate::driver::{ConnectionId, ControlInputKind, DeviceInfo, DeviceModel, Dock, DockEvent, Event};
 use crate::plugins::PluginDock;
 
 /// What new docks start with.
@@ -97,6 +97,16 @@ impl Engine {
                     pressed,
                 });
                 self.on_key(device, index, pressed);
+            }
+            Event::ControlInput { index, kind } => {
+                let Some(device) = self.docks.of_connection(connection) else { return; };
+                self.activity.touch();
+                if self.paused || !self.showing_keys(device) { return; }
+                let page = self.current_page_id(device);
+                let actions = self.key(device, index)
+                    .and_then(|key| control_actions(key, kind))
+                    .unwrap_or_default();
+                self.run_input_actions(actions, super::commands::KeySlot { page, index }, Some(kind));
             }
             Event::Disconnected => {
                 self.docks.attached.remove(&connection);
@@ -294,6 +304,40 @@ impl Engine {
             connected.insert(self.focused().to_string());
         }
         host.set_docks(plugin_docks(&self.config), connected);
+    }
+}
+
+/// Physical inputs use the existing action lists of their control index, one list per event.
+fn control_actions(key: &crate::config::Key, kind: ControlInputKind) -> Option<Vec<crate::config::Action>> {
+    match kind {
+        ControlInputKind::Press => Some(key.actions.clone()),
+        ControlInputKind::Release => Some(key.double_press.clone()),
+        ControlInputKind::TurnLeft => Some(key.long_press.clone()),
+        ControlInputKind::TurnRight => key.second_state.as_ref().map(|state| state.actions.clone()),
+    }
+}
+
+#[cfg(test)]
+mod control_input_tests {
+    use super::*;
+    use crate::config::{Action, Appearance, Key, KeyState};
+    use crate::render::{Background, Color};
+
+    #[test]
+    fn each_control_event_uses_an_independent_action_list() {
+        let action = |url: &str| Action::OpenUrl { url: url.into() };
+        let key = Key {
+            kind: None,
+            appearance: Appearance { background: Background::Solid { color: Color::BLACK }, layers: vec![] },
+            actions: vec![action("press")],
+            double_press: vec![action("release")],
+            long_press: vec![action("left")],
+            second_state: Some(KeyState { appearance: Appearance { background: Background::Solid { color: Color::BLACK }, layers: vec![] }, actions: vec![action("right")] }),
+        };
+        assert_eq!(control_actions(&key, ControlInputKind::Press), Some(vec![action("press")]));
+        assert_eq!(control_actions(&key, ControlInputKind::Release), Some(vec![action("release")]));
+        assert_eq!(control_actions(&key, ControlInputKind::TurnLeft), Some(vec![action("left")]));
+        assert_eq!(control_actions(&key, ControlInputKind::TurnRight), Some(vec![action("right")]));
     }
 }
 

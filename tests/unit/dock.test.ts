@@ -4,13 +4,13 @@ import { isWide, keyAspect, keySize, placement } from '../../src-nuxt/app/lib/do
 
 const square = {
   index: 0,
-  kind: { image: { width: 196, height: 196 } },
+  kind: { type: 'key', image: { width: 196, height: 196 } },
   cell: { row: 0, column: 0, row_span: 1, column_span: 1 },
   bounds: { x: 0, y: 0, width: 196, height: 196 },
 }
 const wide = {
   index: 13,
-  kind: { image: { width: 452, height: 196 } },
+  kind: { type: 'key', image: { width: 452, height: 196 } },
   cell: { row: 2, column: 3, row_span: 1, column_span: 2 },
   bounds: { x: 768, y: 512, width: 452, height: 196 },
 }

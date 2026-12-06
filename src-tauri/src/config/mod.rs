@@ -41,3 +41,6 @@ pub use store::Store;
 #[cfg(test)]
 pub use widgets::WidgetStyle;
 pub use widgets::{ClockLine, HassItem, Metric, Period, TileDrawing, Usage, Widget, WorldClock};
+
+#[cfg(test)]
+pub(crate) use model::KeyKind;

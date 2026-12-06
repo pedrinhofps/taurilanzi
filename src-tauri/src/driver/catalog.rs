@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use super::model::DeviceModel;
 use super::ulanzi;
 
-static MODELS: LazyLock<Vec<DeviceModel>> = LazyLock::new(|| vec![ulanzi::models::d200()]);
+static MODELS: LazyLock<Vec<DeviceModel>> = LazyLock::new(|| vec![ulanzi::models::d200(), ulanzi::models::d200x()]);
 
 /// The model every configuration had before the app knew of others.
 pub const FIRST_MODEL: &str = "ulanzi.d200";
@@ -23,6 +23,16 @@ pub fn matching(vendor_id: u16, product_id: u16, interface: i32) -> Option<&'sta
     MODELS
         .iter()
         .find(|m| m.matches(vendor_id, product_id, interface))
+}
+
+/// Resolve a USB device when the user has explicitly selected a model for an ambiguous identity.
+pub fn matching_selected(vendor_id: u16, product_id: u16, interface: i32, selected: &str) -> Option<&'static DeviceModel> {
+    let matches: Vec<_> = MODELS.iter().filter(|m| m.matches(vendor_id, product_id, interface)).collect();
+    match matches.as_slice() {
+        [only] => Some(*only),
+        [] => None,
+        _ => model(selected).filter(|m| m.matches(vendor_id, product_id, interface)),
+    }
 }
 
 #[cfg(test)]
@@ -43,10 +53,13 @@ mod tests {
                     variant.usb.product_id,
                     variant.usb.interface,
                 );
-                assert!(usb.insert(at), "{at:?} matches two models");
+                if model.id == "ulanzi.d200" { assert!(usb.insert(at), "{at:?} duplicates default match"); }
             }
         }
         assert!(model(FIRST_MODEL).is_some());
+        assert_eq!(matching_selected(0x2207, 0x0019, 0, "ulanzi.d200x").unwrap().id, "ulanzi.d200x");
+        assert_eq!(matching_selected(0x2207, 0x0019, 0, "ulanzi.d200").unwrap().id, "ulanzi.d200");
+        assert_eq!(matching(0x2207, 0x0019, 0).unwrap().id, "ulanzi.d200");
     }
 
     #[test]

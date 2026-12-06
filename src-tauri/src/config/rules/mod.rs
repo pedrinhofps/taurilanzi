@@ -7,6 +7,6 @@ mod settings;
 mod widgets;
 
 pub use asset_lookup::KnownAssets;
-pub use keys::check_key;
+pub use keys::{check_control_key, check_key};
 pub use problem::Problem;
 pub use settings::{check_device, check_integration, check_preferences};

@@ -71,6 +71,31 @@ test('a second state keeps its own widget', () => {
   expect(appearanceFrom(draft.second!)).toEqual(key.second_state!.appearance)
 })
 
+test('physical encoder bindings preserve all four independent event lists', () => {
+  const saved: Key = {
+    ...plain({ actions: [url], double_press: [{ type: 'home' }], long_press: [{ type: 'back' }] }),
+    kind: 'two_states',
+    second_state: { appearance: look, actions: [{ type: 'next_page' }] },
+  }
+  const draft = draftFromKey(saved)
+  expect(keyFromDraft(draft, true)).toEqual(saved)
+  expect(keyFromDraft(draft).double_press).toEqual([])
+  expect(keyDraftError(draft, undefined, true)).toBeNull()
+})
+
+test('physical plugin settings and placements round trip in separate event lists', () => {
+  if (plugin.type !== 'plugin') throw new Error('expected a plugin action')
+  const binding = (event: string): Action => ({ ...plugin, id: event, settings: { event } })
+  const saved: Key = {
+    ...plain({ actions: [binding('press')], double_press: [binding('release')], long_press: [binding('left')] }),
+    kind: 'two_states',
+    second_state: { appearance: look, actions: [binding('right')] },
+  }
+  const draft = draftFromKey(saved, true)
+  expect(keyDraftError(draft, undefined, true)).toBeNull()
+  expect(keyFromDraft(draft, true)).toEqual(saved)
+})
+
 test('several widgets come back in the order a press goes through them', () => {
   const calendar: Widget = { kind: 'calendar', style: widget.style }
   const moon: Widget = { kind: 'moon', style: widget.style }
