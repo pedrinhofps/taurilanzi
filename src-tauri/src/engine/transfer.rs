@@ -95,7 +95,9 @@ impl Engine {
                 };
                 match place(index) {
                     None => plan.removed.push(at),
-                    Some(target_index) if !self.key_runs_on(key, to, target_index) => plan.unsupported.push(at),
+                    Some(target_index) if !self.key_runs_on(key, to, target_index) => {
+                        plan.unsupported.push(at)
+                    }
                     Some(_) => {}
                 }
             }

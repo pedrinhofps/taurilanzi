@@ -983,7 +983,11 @@
       "notRunning": "The plugin is not running right now: its settings may not load until it starts.",
       "noSettings": "This action has no settings: the plugin handles it on its own.",
       "settingsOf": "{name} settings",
-      "website": "{name} website"
+      "website": "{name} website",
+      "loading": "Loading plugin settings…",
+      "missingFile": "The plugin settings page is missing. Try reinstalling the plugin.",
+      "loadFailed": "The settings page did not load. Check that the plugin is running and try again.",
+      "retry": "Try again"
     },
     "sound": {
       "modes": {
@@ -1042,6 +1046,9 @@
       "hex": "Color code",
       "recent": "Recently used",
       "recentSwatch": "Recent {color}"
+    },
+    "dialog": {
+      "close": "Close dialog"
     }
   },
   "dock": {
@@ -1054,6 +1061,7 @@
     "control": {
       "button": "Button",
       "encoder": "Encoder",
+      "configured": "Has configured actions",
       "label": "{kind} {n}"
     }
   },
@@ -1100,6 +1108,7 @@
       "try": "Could not try the key.",
       "upload": "Could not upload the image.",
       "icon": "Could not download the icon.",
+      "preview": "Could not load the key preview.",
         "undo": "Could not undo.",
         "redo": "Could not redo."
     },
@@ -1412,7 +1421,7 @@
       "high": "{n} high",
       "secrets": "{n} secrets",
       "noDetail": "no details",
-      "dials": "It also has actions for dials, which do not work in the app yet.",
+      "dials": "Includes encoder actions. Availability depends on the device and plugin protocol.",
       "choose": "Choose a plugin",
       "sourceLabel": "Source",
       "from": {
@@ -1735,7 +1744,8 @@
       },
       "model": "Model",
       "serial": "Serial number",
-      "noSerial": "Not connected yet"
+      "noSerial": "Not connected yet",
+      "usbTitle": "USB devices"
     },
     "transfer": {
       "title": "Take “{name}” to another dock",

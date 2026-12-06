@@ -173,6 +173,7 @@ export const commands = {
 export const events = {
 	assistantEdited: makeEvent<AssistantEdited, AssistantEdited>("assistant-edited"),
 	cloudChanged: makeEvent<CloudChanged, CloudChanged>("cloud-changed"),
+	dockNotice: makeEvent<DockNotice, DockNotice>("dock-notice"),
 	historyShortcut: makeEvent<HistoryShortcut, HistoryShortcut>("history-shortcut"),
 	keyChanged: makeEvent<KeyChanged, KeyChanged>("key-changed"),
 	keyImageChanged: makeEvent<KeyImageChanged, KeyImageChanged>("key-image-changed"),
@@ -297,7 +298,7 @@ export type CatalogPlugin = {
 	stars: number,
 	source_url: string | null,
 	security: Security,
-	/**  Also has dials, which the app does not support yet. */
+	/**  The store lists actions for encoders. */
 	dials: boolean,
 	/**  The version installed in the app, if it is. */
 	installed: string | null,
@@ -461,6 +462,11 @@ export type DeviceSummary = {
 	page: string,
 	profiles: number,
 	screen: ScreenMode,
+};
+
+export type DockNotice = {
+	key: string,
+	message: string,
 };
 
 export type ErrorKind = "not_found" | "invalid" | "conflict" | 
@@ -811,10 +817,10 @@ export type KeyState = {
 	actions: Action[],
 };
 
-export type Language = "es" | "en";
+export type Language = "es" | "en" | "pt-BR";
 
 /**  What the user chose in the settings. */
-export type LanguageChoice = "system" | "es" | "en";
+export type LanguageChoice = "system" | "es" | "en" | "pt-BR";
 
 /**  Same as the renderer layers, but images point to the asset store instead of holding bytes. */
 export type LayerConfig = { type: "image"; asset: string; fit: Fit; inset: number; tint?: Color | null; 
@@ -971,6 +977,8 @@ export type PluginActionInfo = {
 	icon: string | null,
 	/**  Its property inspector page, relative to the plugin folder. */
 	inspector: string | null,
+	/**  The declared inspector is a file the plugin host can serve. */
+	inspector_available: boolean,
 	/**  Dock models where at least one declared controller is available, by id. */
 	models: string[],
 	/**  Exact controller capabilities declared by the plugin manifest (for example Keypad/Encoder). */

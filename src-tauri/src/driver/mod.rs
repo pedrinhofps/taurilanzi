@@ -8,7 +8,7 @@ mod watcher;
 
 pub use catalog::{D200X_MODEL, FIRST_MODEL, identity_model, model, models};
 pub use device::DeviceInfo;
-pub use dock::{ConnectionId, ControlInputKind, Dock, DockEvent, Event};
+pub use dock::{ConnectionId, ControlInputKind, Dock, DockEvent, Event, UsbProblem};
 pub use model::{ControlKind, DeviceModel, Size};
 #[cfg(test)]
 pub use virtual_dock::plugged;

@@ -20,7 +20,7 @@ use super::history::{History, Target};
 use super::key_widgets::KeyWidgets;
 use super::live::Live;
 use super::pages::NewPage;
-use super::plugins::{PluginKeys, plugin_bindings};
+use super::plugins::PluginKeys;
 use super::profiles::NewProfile;
 use super::results::Results;
 use super::screen::ScreenMode;
@@ -583,34 +583,35 @@ impl Engine {
                 .and_then(|model| model.control(index))
                 .map(|control| control.kind);
             let encoder = control_kind == Some(crate::driver::ControlKind::Encoder);
-            let physical_control = encoder
-                || control_kind == Some(crate::driver::ControlKind::Button);
+            let physical_control =
+                encoder || control_kind == Some(crate::driver::ControlKind::Button);
             if physical_control {
-                let model = self.model_of(device).ok_or(CommandError::UnknownDevice(device))?;
+                let model = self
+                    .model_of(device)
+                    .ok_or(CommandError::UnknownDevice(device))?;
                 if !self.key_runs_on(key, model, index) {
-                    return Err(CommandError::InvalidActions("the plugin does not support this control"));
+                    return Err(CommandError::InvalidActions(
+                        "the plugin does not support this control",
+                    ));
                 }
                 super::actions::check_control_input_key(
-                    &self.config, self.owner(page)?, page, key, &self.store.assets, encoder,
+                    &self.config,
+                    self.owner(page)?,
+                    page,
+                    key,
+                    &self.store.assets,
+                    encoder,
                 )?;
             } else {
-                check_key(&self.config, self.owner(page)?, page, key, &self.store.assets)?;
+                check_key(
+                    &self.config,
+                    self.owner(page)?,
+                    page,
+                    key,
+                    &self.store.assets,
+                )?;
             }
-            self.keep_plugin_settings(key);
-            let mut used = self.used_plugin_ids();
-            if let Some(previous) = self.owner(page)?.page(page).and_then(|p| p.keys.get(&index)) {
-                for (_, id, _) in plugin_bindings(previous) {
-                    used.remove(&id);
-                }
-            }
-            for action in super::transfer::actions_mut(key) {
-                if let crate::config::Action::Plugin { id, .. } = action
-                    && !used.insert(*id)
-                {
-                    *id = Uuid::new_v4();
-                    used.insert(*id);
-                }
-            }
+            self.keep_plugin_settings(KeySlot { page, index }, key);
         }
         let target = self
             .owner_mut(page)?

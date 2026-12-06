@@ -68,7 +68,8 @@
     "rawBytes": "envía el archivo como bytes sin más",
     "imageTooBig": "las imágenes pueden ocupar hasta 10 MB",
     "soundTooBig": "los sonidos pueden ocupar hasta 30 MB",
-    "unsupportedType": "usa una imagen PNG, JPEG, WebP, GIF o SVG, o un sonido MP3, WAV, M4A, FLAC u OGG"
+    "unsupportedType": "usa una imagen PNG, JPEG, WebP, GIF o SVG, o un sonido MP3, WAV, M4A, FLAC u OGG",
+    "writeFailed": "No se pudo guardar el archivo. Comprueba los permisos y el espacio libre."
   },
   "actions": {
     "unsupportedUrl": "solo se pueden abrir direcciones http y https",
@@ -158,7 +159,8 @@
       "notRemovable": "solo se pueden quitar los plugins instalados en la app",
       "otherSystem": "es un programa para otro sistema",
       "protected": "su tienda lo cifró y solo el Stream Deck puede abrirlo",
-      "device": "maneja un dispositivo propio, y la app aún no admite dispositivos mediante plugins"
+      "device": "maneja un dispositivo propio, y la app aún no admite dispositivos mediante plugins",
+      "fileAccess": "No se pudo leer el paquete o escribir en la carpeta de plugins. Comprueba el acceso al archivo y el espacio libre."
     },
     "catalog": {
       "read": "no se pudo leer la tienda de plugins: {reason}",
@@ -171,7 +173,8 @@
       "needsPython": "Falta el Python que trae la app: vuelve a instalarla",
       "needsNode": "Falta el Node que trae la app: vuelve a instalarla",
       "otherSystem": "Este plugin es un programa para otro sistema"
-    }
+    },
+    "operationFailed": "No se pudo completar la operación del plugin. Vuelve a intentarlo."
   },
   "widgets": {
     "decimalSeparator": ",",
@@ -296,6 +299,7 @@
     "wordClock": {
       "lead": "Son las",
       "leadOne": "Es la",
+      "leadTo": "Son las",
       "minutes": {
         "oClock": "{hour} en punto",
         "fivePast": "{hour} y cinco",
@@ -384,6 +388,67 @@
     "missingAppearance": "Falta el aspecto de la tecla o no es válido.",
     "preview": "No se ha podido dibujar la vista previa.",
     "starting": "La app todavía está arrancando.",
-    "notFound": "No se ha encontrado."
+    "notFound": "No se ha encontrado.",
+    "savePermission": "Permite que la aplicación escriba en su carpeta de datos y vuelve a intentarlo.",
+    "saveUnavailable": "No se pudieron guardar los ajustes. Comprueba la carpeta de datos y el espacio libre en disco.",
+    "renderFailed": "No se pudo crear la imagen de la tecla. Comprueba su aspecto y el archivo de imagen.",
+    "invalidDetails": "Revisa la configuración y vuelve a intentarlo.",
+    "action": {
+      "pluginOnce": "Cada tecla puede tener una acción de plugin.",
+      "pluginSecondState": "El plugin controla el aspecto de la tecla, así que no puede tener dos estados.",
+      "twoStatesGestures": "Quita las acciones de pulsación doble y larga antes de añadir un segundo estado.",
+      "buttonInputs": "Los botones solo admiten acciones al pulsar y al soltar.",
+      "pluginPress": "Pon el plugin en la lista de pulsación normal de la tecla.",
+      "samePage": "Elige otra página de destino.",
+      "randomNested": "Una acción al azar no puede navegar ni contener otra acción al azar o un plugin.",
+      "invalidPlugin": "Elige una acción de plugin válida.",
+      "serverKind": "Crea otra integración para un tipo de servidor distinto.",
+      "pluginController": "Este plugin no admite este control físico",
+      "pluginEvent": "Un evento puede tener una acción de plugin",
+      "pressPage": "Solo la pulsación normal puede llevar a una página de la mesa",
+      "navigateOnce": "Una tecla solo puede mover el dock una vez",
+      "openClose": "Elige qué se abre",
+      "writeText": "Escribe el texto",
+      "recordShortcut": "Graba o elige el atajo",
+      "wait": "Una espera puede durar como mucho un minuto",
+      "volume": "El volumen llega hasta 100",
+      "randomEmpty": "Añade acciones a la acción aleatoria",
+      "chooseServer": "Elige el servidor",
+      "url": "La dirección tiene que empezar por http:// o https://",
+      "header": "Una cabecera no tiene nombre o lleva espacios o símbolos",
+      "headerValue": "El valor de una cabecera no puede tener varias líneas",
+      "timeout": "El tiempo máximo va de 1 a 120 segundos",
+      "json": "El cuerpo no es un JSON válido",
+      "bodyType": "Di qué tipo de texto es el cuerpo",
+      "fieldName": "Todos los campos del formulario necesitan nombre",
+      "transition": "Elige la transición",
+      "duration": "Una transición dura entre 50 ms y 20 s",
+      "sceneCollection": "Elige la colección de escenas",
+      "obsProfile": "Elige el perfil de OBS",
+      "scene": "Elige la escena",
+      "sceneSource": "Elige la escena y la fuente",
+      "sourceFilter": "Elige la fuente y el filtro",
+      "source": "Elige la fuente",
+      "volumeStep": "Un paso de volumen va de 1 a 30 dB",
+      "entity": "Elige la entidad",
+      "step": "El paso no puede ser cero",
+      "value": "Escribe el valor",
+      "range": "Ese valor se sale del rango",
+      "option": "Elige la opción",
+      "action": "Elige la acción",
+      "fields": "Los campos de la acción van en un objeto",
+      "phrase": "Escribe lo que le dices",
+      "event": "Ponle nombre al evento, sin espacios",
+      "eventData": "Los campos de la acción van en un objeto",
+      "serverName": "Ponle un nombre",
+      "hassAddress": "Escribe la dirección de Home Assistant"
+    }
+  },
+  "usb": {
+    "discovery": "No se pudieron buscar dispositivos USB. Reinicia la aplicación si el problema continúa.",
+    "open": "Se encontró el dock, pero no se pudo abrir. Cierra las otras aplicaciones que lo usan y comprueba el acceso USB.",
+    "permission": "Se denegó el acceso USB. Permite que la aplicación use el dock y vuelve a conectarlo.",
+    "communication": "Se interrumpió la comunicación con el dock. Comprueba el cable USB si no se reconecta.",
+    "identified": "{model} identificado. Ya puedes configurar sus controles físicos."
   }
 }

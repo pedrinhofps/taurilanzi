@@ -777,7 +777,9 @@ fn word_clock(now: &Zoned) -> WidgetContent {
         50 => tr!("widgets.wordClock.minutes.tenTo"),
         _ => tr!("widgets.wordClock.minutes.fiveTo"),
     };
-    let lead = if hour == 1 {
+    let lead = if crate::i18n::current() == crate::i18n::Language::PtBr && minutes % 60 > 30 {
+        tr!("widgets.wordClock.leadTo")
+    } else if hour == 1 {
         tr!("widgets.wordClock.leadOne")
     } else {
         tr!("widgets.wordClock.lead")

@@ -130,6 +130,8 @@ pub struct PluginActionInfo {
     pub icon: Option<String>,
     /// Its property inspector page, relative to the plugin folder.
     pub inspector: Option<String>,
+    /// The declared inspector is a file the plugin host can serve.
+    pub inspector_available: bool,
     /// Dock models where at least one declared controller is available, by id.
     pub models: Vec<String>,
     /// Exact controller capabilities declared by the plugin manifest (for example Keypad/Encoder).
@@ -271,6 +273,9 @@ impl Plugins {
                                 .or_else(|| a.state_image(0).map(str::to_owned)),
                             inspector: Some(a.property_inspector_path.clone())
                                 .filter(|p| !p.is_empty()),
+                            inspector_available: plugin
+                                .file(&a.property_inspector_path)
+                                .is_some_and(|path| path.is_file()),
                             models: crate::driver::models()
                                 .iter()
                                 .filter(|model| action_fits_model(a, plugin.protocol, model))
@@ -362,12 +367,21 @@ impl Plugins {
         Ok(())
     }
 
-    pub fn restart(&self, id: &str) {
-        let registry = self.registry.read().unwrap_or_else(PoisonError::into_inner);
-        if let Some(plugin) = registry.plugin(id) {
-            self.host.drop_plugin(id);
-            self.launcher.start(plugin, &self.host.docks());
+    pub fn restart(&self, id: &str) -> Result<(), String> {
+        let plugin = self
+            .registry
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .plugin(id)
+            .cloned()
+            .ok_or_else(|| tr!("plugins.notInstalled").to_owned())?;
+        if let RunState::Unavailable { reason } = self.launcher.state(&plugin) {
+            return Err(reason);
         }
+        // The host may read the registry while dropping the old connection.
+        self.host.drop_plugin(id);
+        self.launcher.start(&plugin, &self.host.docks());
+        Ok(())
     }
 
     /// What the stores offer that runs here, and which of it is installed.
@@ -412,7 +426,10 @@ pub fn runs_on(action: &ActionManifest, model: &DeviceModel) -> bool {
 
 fn action_fits_model(action: &ActionManifest, protocol: Protocol, model: &DeviceModel) -> bool {
     runs_on(action, model)
-        && model.controls.iter().any(|control| action_controller(action, protocol, control.kind).is_some())
+        && model
+            .controls
+            .iter()
+            .any(|control| action_controller(action, protocol, control.kind).is_some())
 }
 
 pub fn action_controller(
@@ -439,12 +456,16 @@ mod controller_tests {
         let action = serde_json::from_value(serde_json::json!({
             "Controllers": ["Encoder"],
             "Devices": ["D200X"]
-        })).unwrap();
+        }))
+        .unwrap();
         let d200x = crate::driver::ulanzi::models::d200x();
         let d200 = crate::driver::ulanzi::models::d200();
         assert!(action_fits_model(&action, Protocol::Ulanzi, &d200x));
         assert!(!action_fits_model(&action, Protocol::Ulanzi, &d200));
         assert!(!action_fits_model(&action, Protocol::StreamDeck, &d200x));
-        assert_eq!(action_controller(&action, Protocol::Ulanzi, ControlKind::Button), None);
+        assert_eq!(
+            action_controller(&action, Protocol::Ulanzi, ControlKind::Button),
+            None
+        );
     }
 }

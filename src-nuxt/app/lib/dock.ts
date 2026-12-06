@@ -13,18 +13,6 @@ export function hasScreen(control: Control) {
   return control.kind.type === 'key'
 }
 
-export function physicalPlacement(index: number) {
-  const positions: Record<number, { left: string, width: string }> = {
-    15: { left: '10%', width: '14%' },
-    16: { left: '27%', width: '14%' },
-    17: { left: '51%', width: '14%' },
-    18: { left: '68%', width: '14%' },
-    19: { left: '85%', width: '14%' },
-  }
-  const position = positions[index] ?? { left: '0%', width: '14%' }
-  return { left: position.left, top: '10%', width: position.width, height: '80%' }
-}
-
 /** Width over height of the key on `index`. */
 export function keyAspect(model: DeviceModel | null, index: number) {
   const size = keySize(model, index)

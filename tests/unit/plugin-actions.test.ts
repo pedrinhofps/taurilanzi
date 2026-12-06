@@ -11,6 +11,7 @@ function action(changes: Partial<PluginActionInfo> = {}): PluginActionInfo {
     tooltip: 'Suma uno',
     icon: 'images/icon.svg',
     inspector: 'inspector/inspector.html',
+    inspector_available: true,
     models: ['ulanzi.d200'],
     controllers: ['Keypad'],
     settings: {},

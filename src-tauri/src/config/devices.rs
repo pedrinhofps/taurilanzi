@@ -34,7 +34,11 @@ pub fn first_dock() -> Uuid {
 
 /// A unit has the same id on each computer, even if they identified its layout at different times.
 pub fn dock_id(model: &str, serial: &str) -> Uuid {
-    hashed(&[b"taurilanzi-dock", identity_model(model).as_bytes(), serial.as_bytes()])
+    hashed(&[
+        b"taurilanzi-dock",
+        identity_model(model).as_bytes(),
+        serial.as_bytes(),
+    ])
 }
 
 /// An id that follows from two others, the same on every computer: what a dock makes of something

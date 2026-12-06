@@ -93,6 +93,7 @@ pub fn builder() -> tauri_specta::Builder<Wry> {
             events::KeyChanged,
             events::KeyImageChanged,
             events::PluginToast,
+            events::DockNotice,
             events::HistoryShortcut,
             events::UpdateOffered,
             events::CloudChanged,

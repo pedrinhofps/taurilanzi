@@ -11,14 +11,25 @@ pub fn d200x() -> crate::driver::model::DeviceModel {
     model.variants[0].name = "D200X";
     model.plugins.ulanzi_model = Some("D200X");
     // Non-LCD controls are represented in the model but have no image area.
-    for (index, kind) in (15..=16).map(|i| (i, ControlKind::Button))
+    for (index, kind) in (15..=16)
+        .map(|i| (i, ControlKind::Button))
         .chain((17..=19).map(|i| (i, ControlKind::Encoder)))
     {
         model.controls.push(Control {
             index,
             kind,
-            cell: Cell { row: 0, column: 0, row_span: 1, column_span: 1 },
-            bounds: Rect { x: 0, y: 0, width: 0, height: 0 },
+            cell: Cell {
+                row: 0,
+                column: 0,
+                row_span: 1,
+                column_span: 1,
+            },
+            bounds: Rect {
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+            },
         });
     }
     model
@@ -34,7 +45,10 @@ mod tests {
         let model = d200x();
         assert_eq!(model.id, "ulanzi.d200x");
         for index in 0..=13 {
-            assert!(matches!(model.control(index).unwrap().kind, ControlKind::Key { .. }));
+            assert!(matches!(
+                model.control(index).unwrap().kind,
+                ControlKind::Key { .. }
+            ));
             assert!(model.image_size(index).is_some());
         }
         for index in 15..=16 {
@@ -53,6 +67,10 @@ mod tests {
         let d200 = super::super::d200();
         assert_eq!(d200.id, "ulanzi.d200");
         assert_eq!(d200.controls.len(), 14);
-        assert!(d200.controls.iter().all(|control| matches!(control.kind, ControlKind::Key { .. })));
+        assert!(
+            d200.controls
+                .iter()
+                .all(|control| matches!(control.kind, ControlKind::Key { .. }))
+        );
     }
 }

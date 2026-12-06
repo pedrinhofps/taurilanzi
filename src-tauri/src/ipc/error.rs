@@ -48,10 +48,23 @@ fn explain(err: &CommandError) -> String {
         CommandError::UnknownProfile(_) => tr!("errors.unknownProfile").into(),
         CommandError::UnknownPage(_) => tr!("errors.unknownPage").into(),
         CommandError::DeleteHome => tr!("errors.deleteHome").into(),
-        CommandError::InvalidActions(reason) => trf!("errors.invalid", reason = reason),
-        CommandError::Invalid(reason) => trf!("errors.invalid", reason = reason),
-        CommandError::Save(reason) => trf!("errors.save", reason = reason),
-        CommandError::Render(reason) => trf!("errors.render", reason = reason),
+        CommandError::InvalidActions(reason) => action_reason(reason).into(),
+        CommandError::Invalid(reason) => {
+            log::debug!("invalid configuration: {reason}");
+            tr!("errors.invalidDetails").into()
+        }
+        CommandError::Save(reason) => {
+            log::warn!("could not save the configuration: {reason}");
+            if reason.kind() == std::io::ErrorKind::PermissionDenied {
+                tr!("errors.savePermission").into()
+            } else {
+                tr!("errors.saveUnavailable").into()
+            }
+        }
+        CommandError::Render(reason) => {
+            log::warn!("could not draw the key: {reason}");
+            tr!("errors.renderFailed").into()
+        }
         CommandError::EngineStopped => tr!("errors.engineStopped").into(),
         CommandError::LastProfile => tr!("errors.lastProfile").into(),
         CommandError::OnlyProfile => tr!("errors.onlyProfile").into(),
@@ -63,6 +76,71 @@ fn explain(err: &CommandError) -> String {
         CommandError::UnknownPlacement(_) => tr!("errors.unknownPlacement").into(),
         CommandError::Change { at, error } => {
             trf!("errors.change", at = at + 1, reason = explain(error))
+        }
+    }
+}
+
+// The validator keeps its English reasons for logs and MCP. Localize them at the UI boundary.
+fn action_reason(reason: &str) -> &'static str {
+    match reason {
+        "the plugin does not support this control" => tr!("errors.action.pluginController"),
+        "a key can hold one plugin action at most" => tr!("errors.action.pluginOnce"),
+        "a key of a plugin cannot have two states: the plugin draws it" => {
+            tr!("errors.action.pluginSecondState")
+        }
+        "a key with two states cannot have gestures" => tr!("errors.action.twoStatesGestures"),
+        "buttons only have press and release actions" => tr!("errors.action.buttonInputs"),
+        "only a simple press can lead to a page of the canvas" => tr!("errors.action.pressPage"),
+        "a plugin action only goes in the list of a simple press" => {
+            tr!("errors.action.pluginPress")
+        }
+        "an event can hold one plugin action at most" => tr!("errors.action.pluginEvent"),
+        "a key can only move the dock once" => tr!("errors.action.navigateOnce"),
+        "a key cannot lead to its own page" => tr!("errors.action.samePage"),
+        "choose what to open or close" => tr!("errors.action.openClose"),
+        "write the text" => tr!("errors.action.writeText"),
+        "record the shortcut" => tr!("errors.action.recordShortcut"),
+        "a wait can be at most a minute" => tr!("errors.action.wait"),
+        "the volume goes up to 100" => tr!("errors.action.volume"),
+        "a random action needs actions to pick from" => tr!("errors.action.randomEmpty"),
+        "a random action cannot move the dock or hold another one" => {
+            tr!("errors.action.randomNested")
+        }
+        "choose the OBS server" => tr!("errors.action.chooseServer"),
+        "choose the Home Assistant server" => tr!("errors.action.chooseServer"),
+        "that is not the id of a plugin action" => tr!("errors.action.invalidPlugin"),
+        "a server cannot change its kind" => tr!("errors.action.serverKind"),
+        "the address must start with http:// or https://" => tr!("errors.action.url"),
+        "a header name has spaces or symbols it cannot have" => tr!("errors.action.header"),
+        "a header value cannot span several lines" => tr!("errors.action.headerValue"),
+        "the time limit goes from 1 to 120 seconds" => tr!("errors.action.timeout"),
+        "the body is not valid JSON" => tr!("errors.action.json"),
+        "say what type of text the body is" => tr!("errors.action.bodyType"),
+        "every form field needs a name" => tr!("errors.action.fieldName"),
+        "choose the transition" => tr!("errors.action.transition"),
+        "a transition lasts between 50 ms and 20 s" => tr!("errors.action.duration"),
+        "choose the scene collection" => tr!("errors.action.sceneCollection"),
+        "choose the OBS profile" => tr!("errors.action.obsProfile"),
+        "choose the scene" => tr!("errors.action.scene"),
+        "choose the scene and the source" => tr!("errors.action.sceneSource"),
+        "choose the source and the filter" => tr!("errors.action.sourceFilter"),
+        "choose the source" => tr!("errors.action.source"),
+        "a volume step goes from 1 to 30 dB" => tr!("errors.action.volumeStep"),
+        "choose the entity" => tr!("errors.action.entity"),
+        "a step cannot be zero" => tr!("errors.action.step"),
+        "write the value" => tr!("errors.action.value"),
+        "that value is out of range" => tr!("errors.action.range"),
+        "choose the option" => tr!("errors.action.option"),
+        "choose the action" => tr!("errors.action.action"),
+        "the fields of an action go in an object" => tr!("errors.action.fields"),
+        "write what to say" => tr!("errors.action.phrase"),
+        "name the event, without spaces" => tr!("errors.action.event"),
+        "the data of an event goes in an object" => tr!("errors.action.eventData"),
+        "name the server" => tr!("errors.action.serverName"),
+        "write the address of Home Assistant" => tr!("errors.action.hassAddress"),
+        _ => {
+            log::debug!("unmapped action validation: {reason}");
+            tr!("errors.invalidDetails")
         }
     }
 }

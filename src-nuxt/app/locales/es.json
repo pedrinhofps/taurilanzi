@@ -983,7 +983,11 @@
       "notRunning": "El plugin no está en marcha ahora mismo: puede que sus ajustes no carguen hasta que arranque.",
       "noSettings": "Esta acción no tiene ajustes: el plugin la maneja por su cuenta.",
       "settingsOf": "Ajustes de {name}",
-      "website": "Página de {name}"
+      "website": "Página de {name}",
+      "loading": "Cargando los ajustes del plugin…",
+      "missingFile": "Falta la página de ajustes del plugin. Prueba a reinstalarlo.",
+      "loadFailed": "La página de ajustes no se cargó. Comprueba que el plugin está en marcha y vuelve a intentar.",
+      "retry": "Intentar de nuevo"
     },
     "sound": {
       "modes": {
@@ -1042,6 +1046,9 @@
       "hex": "Código del color",
       "recent": "Usados hace poco",
       "recentSwatch": "Reciente {color}"
+    },
+    "dialog": {
+      "close": "Cerrar diálogo"
     }
   },
   "dock": {
@@ -1054,7 +1061,8 @@
     "control": {
       "button": "Botón",
       "encoder": "Encoder",
-      "label": "{kind} {n}"
+      "label": "{kind} {n}",
+      "configured": "Tiene acciones configuradas"
     }
   },
   "editor": {
@@ -1100,6 +1108,7 @@
       "try": "No se pudo probar la tecla.",
       "upload": "No se pudo subir la imagen.",
       "icon": "No se pudo descargar el icono.",
+      "preview": "No se pudo cargar la vista previa de la tecla.",
         "undo": "No se pudo deshacer.",
         "redo": "No se pudo rehacer."
     },
@@ -1412,7 +1421,7 @@
       "high": "{n} altos",
       "secrets": "{n} secretos",
       "noDetail": "sin detalle",
-      "dials": "También trae acciones para diales, que aún no funcionan en la app.",
+      "dials": "Incluye acciones para encoders. La disponibilidad depende del dispositivo y del protocolo del plugin.",
       "choose": "Elige un plugin",
       "sourceLabel": "Origen",
       "from": {
@@ -1735,7 +1744,8 @@
       },
       "model": "Modelo",
       "serial": "Número de serie",
-      "noSerial": "Aún no se ha conectado"
+      "noSerial": "Aún no se ha conectado",
+      "usbTitle": "Dispositivos USB"
     },
     "transfer": {
       "title": "Llevar «{name}» a otro dock",

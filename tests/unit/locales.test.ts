@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { i18n } from '../../src-nuxt/app/lib/i18n'
+import type { Locale } from '../../src-nuxt/app/lib/i18n'
+import { i18n, localeOf, setLocale, t } from '../../src-nuxt/app/lib/i18n'
 
 function keys(messages: unknown, prefix = ''): string[] {
   if (typeof messages !== 'object' || messages === null) {
@@ -24,5 +25,35 @@ test('no message is empty', () => {
       return typeof value === 'string' && !value.trim()
     })
     expect(empty).toEqual([])
+  }
+})
+
+test('Brazilian Portuguese keeps the source keys, interpolation and plural branches', () => {
+  const tables = i18n.global.messages.value as Record<Locale, unknown>
+  const brazilian = tables['pt-BR']
+  expect(keys(brazilian).sort()).toEqual(keys(tables.en).sort())
+  const at = (table: unknown, key: string) => key.split('.').reduce<unknown>((node, part) =>
+    (node as Record<string, unknown>)?.[part], table) as string
+  const placeholders = (text: string) => [...text.matchAll(/\{([^}]+)\}/g)].map(match => match[1]).sort()
+  for (const key of keys(tables.en)) {
+    expect(at(brazilian, key).trim()).not.toBe('')
+    expect(placeholders(at(brazilian, key))).toEqual(placeholders(at(tables.en, key)))
+    expect(at(brazilian, key).split(' | ').length).toBe(at(tables.en, key).split(' | ').length)
+  }
+})
+
+test('Brazilian system locale tags resolve to the complete UI locale', () => {
+  for (const tag of ['pt-BR', 'pt_BR.UTF-8', 'PT-br', 'pt_BR@variant']) expect(localeOf(tag)).toBe('pt-BR')
+  expect(localeOf('pt-PT')).toBe('en')
+  expect(localeOf('es_MX')).toBe('es')
+  setLocale('pt-BR')
+  try {
+    expect(t('editor.control.actions')).toBe('Ações do controle')
+    expect(t('editor.control.release')).toBe('Soltar')
+    expect(t('dock.control.label', { kind: 'Botão', n: 2 })).toBe('Botão 2')
+    expect(t('not.a.translation')).toBe('Mensagem indisponível')
+  }
+  finally {
+    setLocale('es')
   }
 })

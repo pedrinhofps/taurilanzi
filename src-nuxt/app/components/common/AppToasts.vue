@@ -1,23 +1,46 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
+import { os } from '~/lib/os'
 import { events } from '~/ipc/bindings'
 
 const { t } = useI18n()
 const { toasts, show, dismiss } = useToasts()
 const { catalog } = usePlugins()
 const { undo } = useHistory()
+const accessibility = os === 'linux' ? useAccessibility() : null
+const listeners: Promise<(() => void) | undefined>[] = []
+
+function track(listener: Promise<() => void>) {
+  listeners.push(listener.catch((err) => {
+    console.warn('Could not listen for notifications', err)
+    return undefined
+  }))
+}
+
+onBeforeUnmount(() => {
+  listeners.forEach(listener => void listener.then(unlisten => unlisten?.()))
+})
 
 onMounted(() => {
-  events.pluginToast.listen(({ payload }) => {
+  track(events.pluginToast.listen(({ payload }) => {
     const plugin = catalog.value?.plugins.find(p => p.id === payload.plugin)
     show(plugin?.name ?? payload.plugin, payload.message)
-  })
-  events.assistantEdited.listen(({ payload }) => {
+  }))
+  track(events.dockNotice.listen(({ payload }) => {
+    const accessIssue = payload.key === 'permission' || payload.key === 'open'
+    show(t('shell.docks.usbTitle'), payload.message, {
+      key: `dock:${payload.key}`,
+      action: accessIssue && accessibility && !accessibility.granted.value
+        ? { label: t('shell.statusBar.grantDock'), run: () => accessibility.request() }
+        : undefined,
+    })
+  }))
+  track(events.assistantEdited.listen(({ payload }) => {
     show(t('mcp.notice.title'), t('mcp.notice.edited'), {
       key: 'assistant-edited',
       action: payload.undoable ? { label: t('mcp.notice.undo'), run: () => undo() } : undefined,
     })
-  })
+  }))
 })
 
 function act(id: number, run: () => unknown) {

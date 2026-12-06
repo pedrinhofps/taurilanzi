@@ -53,26 +53,49 @@ pub mod inbound {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InputKind { Press, Release, TurnLeft, TurnRight }
+pub enum InputKind {
+    Press,
+    Release,
+    TurnLeft,
+    TurnRight,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Input { pub index: u8, pub kind: InputKind }
+pub struct Input {
+    pub index: u8,
+    pub kind: InputKind,
+}
 
 /// Decodes physical inputs. Dials are identified by their index or control-type byte before
 /// interpreting state, so rotation can never fall through to a key release.
 pub fn decode_input(payload: &[u8]) -> Option<Input> {
-    if payload.len() < 4 { return None; }
+    if payload.len() < 4 {
+        return None;
+    }
     let index = payload[1];
     let dial = (17..=19).contains(&index) || payload[2] == 2;
     let kind = if dial {
-        match payload[3] { 0 => InputKind::Release, 1 => InputKind::Press, 2 => InputKind::TurnLeft, 3 => InputKind::TurnRight, _ => return None }
-    } else if payload[3] == 1 { InputKind::Press } else { InputKind::Release };
+        match payload[3] {
+            0 => InputKind::Release,
+            1 => InputKind::Press,
+            2 => InputKind::TurnLeft,
+            3 => InputKind::TurnRight,
+            _ => return None,
+        }
+    } else if payload[3] == 1 {
+        InputKind::Press
+    } else {
+        InputKind::Release
+    };
     Some(Input { index, kind })
 }
 
 /// Only the documented control reports distinguish a D200X from an ambiguous D200.
 pub(super) fn identifies_d200x(payload: &[u8]) -> bool {
-    matches!(payload, [_, 15..=16, 1, 0..=1, ..] | [_, 17..=19, 2, 0..=3, ..])
+    matches!(
+        payload,
+        [_, 15..=16, 1, 0..=1, ..] | [_, 17..=19, 2, 0..=3, ..]
+    )
 }
 
 /// Parses a report read from the device. The dock always sends single-report messages.
@@ -151,8 +174,20 @@ mod tests {
 
     #[test]
     fn decodes_d200_key_press_and_release() {
-        assert_eq!(decode_input(&[0, 12, 1, 1]), Some(Input { index: 12, kind: InputKind::Press }));
-        assert_eq!(decode_input(&[0, 12, 1, 0]), Some(Input { index: 12, kind: InputKind::Release }));
+        assert_eq!(
+            decode_input(&[0, 12, 1, 1]),
+            Some(Input {
+                index: 12,
+                kind: InputKind::Press
+            })
+        );
+        assert_eq!(
+            decode_input(&[0, 12, 1, 0]),
+            Some(Input {
+                index: 12,
+                kind: InputKind::Release
+            })
+        );
     }
 
     #[test]
@@ -177,8 +212,16 @@ mod tests {
 
     #[test]
     fn decodes_encoder_press_release_and_both_directions() {
-        for (state, kind) in [(0, InputKind::Release), (1, InputKind::Press), (2, InputKind::TurnLeft), (3, InputKind::TurnRight)] {
-            assert_eq!(decode_input(&[0, 17, 2, state]), Some(Input { index: 17, kind }));
+        for (state, kind) in [
+            (0, InputKind::Release),
+            (1, InputKind::Press),
+            (2, InputKind::TurnLeft),
+            (3, InputKind::TurnRight),
+        ] {
+            assert_eq!(
+                decode_input(&[0, 17, 2, state]),
+                Some(Input { index: 17, kind })
+            );
         }
     }
 }

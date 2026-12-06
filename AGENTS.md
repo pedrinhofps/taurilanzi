@@ -11,18 +11,17 @@ key, and the plugins published for Ulanzi Studio, which run unchanged.
 Everything in the repository is in **English**: code, comments, commit messages, README and this
 file.
 
-The app itself speaks **Spanish and English**: the system's language by default, or the one chosen
-in Settings → General (`preferences.language`). Every user-visible text exists in both:
+The app speaks **English, Spanish and Brazilian Portuguese**. It follows the system unless the
+user chooses a language in Settings → General (`preferences.language`).
 
-- UI: `vue-i18n`. Messages in `src-nuxt/app/locales/es.json` and `en.json`, grouped by area, read as
+- UI: `vue-i18n`. Messages in `src-nuxt/app/locales/`, grouped by area, read as
   `t('<area>.<key>')`; in components `const { t } = useI18n()`, elsewhere `t` from
   `src-nuxt/app/lib/i18n.ts`, called when the text is shown (never stored at module load, so it
-  follows a change of language). `tests/unit/locales.test.ts` checks both languages have the same
-  keys.
-- Engine: messages in `src-tauri/locales/es.json` and `en.json`, nested by area like the UI's and
+  follows a change of language). `tests/unit/locales.test.ts` checks the locale keys, placeholders and plural branches.
+- Engine: messages in `src-tauri/locales/`, nested by area like the UI's and
   built into the binary. `tr!("tray.quit")` gives a text, `trf!("tray.updates.ready", version = v)`
   fills its `{placeholders}`; for everything drawn on keys, shown in menus or returned as an error.
-  Logs stay in English. Tests in `src/i18n/messages.rs` check both files have the same keys and
+  Logs stay in English. Tests in `src/i18n/messages.rs` check all files have the same keys and
   placeholders and that every key in the code exists.
 - The tests read the Spanish texts: unit tests set Spanish in their setup, the e2e tests run the app
   with `TAURILANZI_LANGUAGE=es`, and Rust tests are in Spanish unless they set another language.
@@ -136,7 +135,7 @@ App environment variables:
   another Mirabox Space, `TAURILANZI_OPENACTION_CATALOG=<url>` another OpenAction Marketplace,
   `TAURILANZI_GITHUB=<url>` another GitHub for its releases (pages and API on one server) and
   `TAURILANZI_ELGATO_ARCHIVE=<url>` another Elgato App Store archive (the e2e tests serve their own).
-- `TAURILANZI_LANGUAGE=es|en` stands in for the system's language.
+- `TAURILANZI_LANGUAGE=es|en|pt-BR` stands in for the system's language.
 - `TAURILANZI_MCP_PORT=<port>` serves the MCP server on another port (3917 in the released app,
   3918 in development builds).
 - `TAURILANZI_CLOUD=<url>` syncs with another cloud. Without it the released app syncs with

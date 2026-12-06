@@ -35,7 +35,7 @@ pub enum InstallError {
     Protected,
     #[error("{}", tr!("plugins.install.device"))]
     Device,
-    #[error("{0}")]
+    #[error("{}", tr!("plugins.install.fileAccess"))]
     Io(#[from] io::Error),
     #[error("{}", trf!("plugins.install.damagedZip", reason = .0))]
     Zip(#[from] zip::result::ZipError),

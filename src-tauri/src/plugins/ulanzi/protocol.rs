@@ -187,7 +187,17 @@ mod tests {
 
     #[test]
     fn controller_capability_is_carried_in_existing_event_field() {
-        let message = event("run", &instance(), key_fields(&json!({}), &KeyDock { controller: "Encoder", ..d200() }));
+        let message = event(
+            "run",
+            &instance(),
+            key_fields(
+                &json!({}),
+                &KeyDock {
+                    controller: "Encoder",
+                    ..d200()
+                },
+            ),
+        );
         assert_eq!(for_plugin(&message)["controller"], "Encoder");
     }
 

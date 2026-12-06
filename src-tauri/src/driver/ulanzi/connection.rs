@@ -11,10 +11,11 @@ use super::page_archive::{self, Scope};
 use super::protocol::{self, Command, inbound};
 use super::{KEY_COUNT, WIDE_KEY};
 use crate::driver::device::DeviceInfo;
+use crate::driver::dock::{ControlInputKind, Event, Reporter, Request, UsbProblem};
 use crate::driver::{D200X_MODEL, DeviceModel, FIRST_MODEL, catalog};
-use crate::driver::dock::{ControlInputKind, Event, Reporter, Request};
 
 const READ_TIMEOUT_MS: i32 = 20;
+const DEVICE_INFO_TIMEOUT: Duration = Duration::from_secs(8);
 const BUSY_READ_TIMEOUT_MS: i32 = 2;
 const BUSY_FOR: Duration = Duration::from_millis(500);
 /// Firmware 5.0.9 shows its own screensaver after about 10 s without hearing from the host.
@@ -74,7 +75,8 @@ struct Worker<'a> {
 impl Worker<'_> {
     fn session(&mut self, device: &HidDevice) {
         let mut buf = [0u8; protocol::REPORT_SIZE];
-        let mut last_keep_alive = Instant::now();
+        let started = Instant::now();
+        let mut last_keep_alive = started;
         let mut last_request = Instant::now();
 
         let opening = write(device, Command::ScreenUnlocked, &[])
@@ -82,10 +84,19 @@ impl Worker<'_> {
             .and_then(|_| write(device, Command::DeviceInfo, &[]));
         if let Err(err) = opening {
             warn!("d200 handshake failed: {err}");
+            self.events
+                .send(Event::UsbProblem(UsbProblem::Communication));
             return;
         }
 
         loop {
+            if !self.announced && started.elapsed() >= DEVICE_INFO_TIMEOUT {
+                warn!("Ulanzi dock did not reply to the device info request");
+                self.events
+                    .send(Event::UsbProblem(UsbProblem::Communication));
+                return;
+            }
+
             // While images keep coming (an animation), waiting to read would hold the next one.
             let timeout = if last_request.elapsed() < BUSY_FOR {
                 BUSY_READ_TIMEOUT_MS
@@ -115,6 +126,8 @@ impl Worker<'_> {
             if last_keep_alive.elapsed() >= KEEP_ALIVE_INTERVAL {
                 if let Err(err) = self.keep_alive(device) {
                     warn!("d200 keep-alive failed: {err}");
+                    self.events
+                        .send(Event::UsbProblem(UsbProblem::Communication));
                     return;
                 }
                 last_keep_alive = Instant::now();
@@ -122,6 +135,8 @@ impl Worker<'_> {
 
             if let Err(err) = self.flush(device) {
                 warn!("d200 write failed: {err}");
+                self.events
+                    .send(Event::UsbProblem(UsbProblem::Communication));
                 return;
             }
         }
@@ -229,12 +244,26 @@ impl Worker<'_> {
                 if let Some(input) = protocol::decode_input(&message.payload) {
                     let lcd_key = input.index < KEY_COUNT || input.index == WIDE_KEY;
                     if lcd_key {
-                        if matches!(input.kind, protocol::InputKind::Press | protocol::InputKind::Release) {
-                            self.events.send(Event::Key { index: input.index, pressed: input.kind == protocol::InputKind::Press });
+                        if matches!(
+                            input.kind,
+                            protocol::InputKind::Press | protocol::InputKind::Release
+                        ) {
+                            self.events.send(Event::Key {
+                                index: input.index,
+                                pressed: input.kind == protocol::InputKind::Press,
+                            });
                         }
                     } else if (15..=16).contains(&input.index) || (17..=19).contains(&input.index) {
-                        let kind = match input.kind { protocol::InputKind::Press => ControlInputKind::Press, protocol::InputKind::Release => ControlInputKind::Release, protocol::InputKind::TurnLeft => ControlInputKind::TurnLeft, protocol::InputKind::TurnRight => ControlInputKind::TurnRight };
-                        self.events.send(Event::ControlInput { index: input.index, kind });
+                        let kind = match input.kind {
+                            protocol::InputKind::Press => ControlInputKind::Press,
+                            protocol::InputKind::Release => ControlInputKind::Release,
+                            protocol::InputKind::TurnLeft => ControlInputKind::TurnLeft,
+                            protocol::InputKind::TurnRight => ControlInputKind::TurnRight,
+                        };
+                        self.events.send(Event::ControlInput {
+                            index: input.index,
+                            kind,
+                        });
                     } else {
                         debug!("ignored Ulanzi input {}", input.index);
                     }
@@ -301,7 +330,10 @@ fn parse_device_info(payload: &[u8], hid_serial: Option<&str>) -> Option<DeviceI
     let text = payload.split(|&b| b == 0).next()?;
     let raw: Raw = serde_json::from_slice(text).ok()?;
     Some(DeviceInfo {
-        serial: raw.serial_number.as_deref().map(str::trim)
+        serial: raw
+            .serial_number
+            .as_deref()
+            .map(str::trim)
             .filter(|serial| !serial.is_empty())
             .unwrap_or_else(|| hid_serial.unwrap_or_default().trim())
             .to_owned(),
@@ -425,17 +457,33 @@ mod tests {
         };
         let report = [0x7c, 0x7c, 1, 1, 4, 0, 0, 0, 0, 17, 2, 2];
         worker.handle_inbound(&report);
-        assert!(matches!(received.try_recv().unwrap().event, Event::ModelIdentified(model) if model.id == D200X_MODEL));
-        assert!(matches!(received.try_recv().unwrap().event, Event::ControlInput { index: 17, kind: ControlInputKind::TurnLeft }));
+        assert!(
+            matches!(received.try_recv().unwrap().event, Event::ModelIdentified(model) if model.id == D200X_MODEL)
+        );
+        assert!(matches!(
+            received.try_recv().unwrap().event,
+            Event::ControlInput {
+                index: 17,
+                kind: ControlInputKind::TurnLeft
+            }
+        ));
         worker.handle_inbound(&report);
-        assert!(matches!(received.try_recv().unwrap().event, Event::ControlInput { .. }));
+        assert!(matches!(
+            received.try_recv().unwrap().event,
+            Event::ControlInput { .. }
+        ));
         assert!(received.try_recv().is_err());
     }
 
     #[test]
     fn uses_hid_serial_when_the_info_reply_has_no_serial() {
         let payload = br#"{"Dversion":"5.3.6","DeviceType":"D200","HardwareVersion":"SSD210V100"}"#;
-        assert_eq!(parse_device_info(payload, Some("HID-SERIAL")).unwrap().serial, "HID-SERIAL");
+        assert_eq!(
+            parse_device_info(payload, Some("HID-SERIAL"))
+                .unwrap()
+                .serial,
+            "HID-SERIAL"
+        );
         assert!(parse_device_info(payload, None).unwrap().serial.is_empty());
     }
 

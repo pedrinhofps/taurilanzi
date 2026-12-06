@@ -1,0 +1,2143 @@
+{
+  "actions": {
+    "catalog": {
+      "needsHardware": "Quando houver hardware para testar",
+      "lightsKeywords": "luz, lâmpada, ulanzi connect",
+      "hassKeywords": "automação residencial, casa, casa inteligente",
+      "sections": {
+        "basic": {
+          "name": "Básico",
+          "description": "Só a aparência, com as ações que você adicionar"
+        },
+        "system": {
+          "name": "Sistema",
+          "description": "Aplicativos, arquivos, sites, texto e atalhos"
+        },
+        "media": {
+          "name": "Mídia",
+          "description": "Reprodução, volume e brilho"
+        },
+        "pages": {
+          "name": "Páginas",
+          "description": "Navegue entre páginas e perfis"
+        },
+        "live": {
+          "name": "Ao vivo",
+          "description": "Informações que se atualizam na tecla"
+        },
+        "sequence": {
+          "name": "Sequência",
+          "description": "Esperas, sorteios e gestos"
+        },
+        "sound": {
+          "name": "Som",
+          "description": "Mesa de sons"
+        },
+        "obs": {
+          "name": "OBS Studio",
+          "description": "Gravação, transmissão, cenas e fontes"
+        },
+        "home_assistant": {
+          "name": "Home Assistant",
+          "description": "Luzes, climatização, cortinas, cenas e outras ações da sua casa"
+        },
+        "lights": {
+          "name": "Luzes Ulanzi",
+          "description": "Luzes da linha Ulanzi Connect"
+        },
+        "tc002": {
+          "name": "Ulanzi TC002",
+          "description": "Tela da linha TC002"
+        }
+      },
+      "entries": {
+        "basic": {
+          "name": "Básico",
+          "description": "Mostra o ícone, a imagem e o texto que você escolher. As ações determinam o que a tecla faz",
+          "keywords": "simples, vazio, ícone, imagem, texto"
+        },
+        "open": {
+          "name": "Abrir aplicativo, arquivo ou pasta",
+          "description": "Abre como se você clicasse duas vezes",
+          "keywords": "aplicativo, iniciar, executar, documento, finder"
+        },
+        "closeApp": {
+          "name": "Fechar aplicativo",
+          "description": "Fecha todas as janelas, como a opção Sair no menu",
+          "keywords": "sair, fechar, encerrar, aplicativo"
+        },
+        "openUrl": {
+          "name": "Abrir site",
+          "description": "Abre um endereço no navegador",
+          "keywords": "url, navegador, link, página, site"
+        },
+        "http": {
+          "name": "Requisição HTTP",
+          "description": "Chama uma API ou webhook com o método, os cabeçalhos e o corpo que você escolher",
+          "keywords": "api, webhook, rest, get, post, put, delete, json, curl, home assistant, n8n, zapier, ifttt, requisição, chamada"
+        },
+        "typeText": {
+          "name": "Digitar texto",
+          "description": "Digita um texto onde estiver o cursor",
+          "keywords": "digitar, colar, assinatura, modelo, trecho"
+        },
+        "hotkey": {
+          "name": "Atalho de teclado",
+          "description": "Pressiona uma combinação de teclas",
+          "keywords": "atalho, tecla de atalho, combinação, comando, tecla"
+        },
+        "switchHotkey": {
+          "name": "Alternar entre dois atalhos",
+          "description": "A cada toque, envia um atalho diferente, cada um com sua aparência",
+          "keywords": "alternar, dois estados, alternância"
+        },
+        "media": {
+          "playPause": {
+            "name": "Reproduzir ou pausar",
+            "description": "Como a tecla ▶︎⏸ do teclado",
+            "keywords": "reproduzir, pausar, música"
+          },
+          "next": {
+            "name": "Próxima faixa",
+            "description": "Pula para a próxima música",
+            "keywords": "próxima, música, pular"
+          },
+          "previous": {
+            "name": "Faixa anterior",
+            "description": "Volta para a música anterior",
+            "keywords": "anterior, música, voltar"
+          },
+          "volumeUp": {
+            "name": "Aumentar volume",
+            "description": "Aumenta o volume um nível",
+            "keywords": "som, mais alto, aumentar"
+          },
+          "volumeDown": {
+            "name": "Diminuir volume",
+            "description": "Diminui o volume um nível",
+            "keywords": "som, mais baixo, diminuir"
+          },
+          "mute": {
+            "name": "Silenciar",
+            "description": "Silencia ou reativa o som",
+            "keywords": "mudo, silenciar"
+          },
+          "brightnessUp": {
+            "name": "Aumentar brilho da tela",
+            "description": "Deixa a tela mais clara",
+            "keywords": "tela, visor, monitor"
+          },
+          "brightnessDown": {
+            "name": "Diminuir brilho da tela",
+            "description": "Deixa a tela mais escura",
+            "keywords": "tela, visor, monitor"
+          }
+        },
+        "openPage": {
+          "name": "Ir para página",
+          "description": "A ligação desta tecla na área de edição",
+          "keywords": "navegar, pasta, subpasta, link"
+        },
+        "back": {
+          "name": "Voltar",
+          "description": "Vai para a página de onde você veio",
+          "keywords": "voltar, retornar, pasta superior"
+        },
+        "home": {
+          "name": "Ir para o início",
+          "description": "Vai para a página inicial do perfil",
+          "keywords": "início, principal, começar"
+        },
+        "previousPage": {
+          "name": "Página anterior",
+          "description": "Vai para a página anterior do perfil. Da primeira, volta para a última",
+          "keywords": "anterior, voltar"
+        },
+        "nextPage": {
+          "name": "Próxima página",
+          "description": "Vai para a próxima página do perfil. Da última, volta para a primeira",
+          "keywords": "próxima, avançar"
+        },
+        "switchProfile": {
+          "name": "Trocar perfil",
+          "description": "Abre outro perfil na página em que ele ficou",
+          "keywords": "perfil, predefinição, configuração"
+        },
+        "pageIndicator": {
+          "name": "Indicador de página",
+          "description": "A tecla mostra a página atual do dispositivo",
+          "keywords": "número, contador, nome da página"
+        },
+        "delay": {
+          "name": "Esperar",
+          "description": "Faz uma pausa antes de executar a próxima ação da lista",
+          "keywords": "atraso, espera, pausa, macro, várias ações"
+        },
+        "random": {
+          "name": "Ação aleatória",
+          "description": "A cada toque, executa uma das ações escolhidas ao acaso",
+          "keywords": "aleatório, sorteio, surpresa, embaralhar"
+        },
+        "toggleSequences": {
+          "name": "Dois estados",
+          "description": "A cada toque, alterna entre duas aparências e duas listas de ações",
+          "keywords": "alternar, várias ações, macro, dois estados"
+        },
+        "playSound": {
+          "name": "Reproduzir som",
+          "description": "Um arquivo de áudio do computador, com volume e saída próprios",
+          "keywords": "áudio, música, faixa, mp3, wav, efeito, mesa de sons, sfx"
+        },
+        "stopSounds": {
+          "name": "Parar sons",
+          "description": "Para todos os sons em reprodução",
+          "keywords": "silenciar, parar, interromper"
+        },
+        "obs": {
+          "record": {
+            "name": "Gravar",
+            "description": "Inicia ou encerra a gravação",
+            "keywords": "rec, gravação"
+          },
+          "recordPause": {
+            "name": "Pausar gravação",
+            "description": "Pausa ou retoma a gravação",
+            "keywords": "gravação"
+          },
+          "stream": {
+            "name": "Transmitir ao vivo",
+            "description": "Inicia ou encerra a transmissão",
+            "keywords": "transmissão, ao vivo, twitch, youtube"
+          },
+          "virtualCam": {
+            "name": "Câmera virtual",
+            "description": "Liga ou desliga a câmera virtual",
+            "keywords": "webcam, câmera virtual"
+          },
+          "replayBuffer": {
+            "name": "Buffer de replay",
+            "description": "Liga ou desliga o buffer de replay",
+            "keywords": "replay"
+          },
+          "replaySave": {
+            "name": "Salvar replay",
+            "description": "Salva o último trecho do buffer",
+            "keywords": "replay, clipe"
+          },
+          "studioMode": {
+            "name": "Modo estúdio",
+            "description": "Liga ou desliga o modo estúdio",
+            "keywords": "prévia"
+          },
+          "transition": {
+            "name": "Transição",
+            "description": "Envia a prévia para o programa",
+            "keywords": "modo estúdio"
+          },
+          "sceneTransition": {
+            "name": "Efeito de transição",
+            "description": "Escolhe a transição entre cenas",
+            "keywords": "desvanecer, corte"
+          },
+          "screenshot": {
+            "name": "Captura de tela",
+            "description": "Captura a saída ou uma fonte",
+            "keywords": "foto, imagem, captura"
+          },
+          "sceneCollection": {
+            "name": "Coleção de cenas",
+            "description": "Troca a coleção"
+          },
+          "profile": {
+            "name": "Perfil do OBS",
+            "description": "Troca o perfil do OBS"
+          },
+          "scene": {
+            "name": "Cena",
+            "description": "Muda para uma cena",
+            "keywords": "trocar cena"
+          },
+          "sourceVisibility": {
+            "name": "Visibilidade da fonte",
+            "description": "Mostra ou oculta uma fonte",
+            "keywords": "mostrar, ocultar"
+          },
+          "chapter": {
+            "name": "Adicionar capítulo",
+            "description": "Marca um capítulo na gravação",
+            "keywords": "marcador, favorito"
+          },
+          "filter": {
+            "name": "Filtro",
+            "description": "Ativa ou desativa um filtro"
+          },
+          "mediaSource": {
+            "name": "Controle de fonte de mídia",
+            "description": "Reproduz, pausa ou reinicia um vídeo",
+            "keywords": "vídeo, reproduzir"
+          },
+          "audioMixer": {
+            "name": "Mixer de áudio",
+            "description": "Silencia ou ajusta uma fonte de áudio",
+            "keywords": "volume, microfone, silenciar"
+          }
+        },
+        "homeAssistant": {
+          "tile": {
+            "name": "Bloco inteligente",
+            "description": "Representa a entidade de acordo com seu tipo e executa a ação correspondente quando pressionado",
+            "keywords": "bloco, cartão, dispositivo, cortina, persiana, termostato, medidor, lâmpada, tomada, energia, automático"
+          },
+          "switch": {
+            "name": "Ligar ou desligar",
+            "description": "Liga, desliga, abre, fecha ou trava uma entidade",
+            "keywords": "luz, tomada, interruptor, cortina, persiana, fechadura, ventilador, alternar"
+          },
+          "run": {
+            "name": "Ativar cena ou script",
+            "description": "Ativa uma cena, um script, um botão ou uma automação",
+            "keywords": "cena, script, botão, automação, rotina"
+          },
+          "level": {
+            "name": "Ajustar um nível",
+            "description": "Brilho, volume, temperatura, posição, velocidade ou um número",
+            "keywords": "brilho, reduzir, volume, temperatura, termostato, cortina, posição, velocidade"
+          },
+          "choose": {
+            "name": "Escolher uma opção",
+            "description": "Um modo, efeito, fonte ou item de uma lista",
+            "keywords": "modo, efeito, predefinição, fonte, lista, opção, ciclo"
+          },
+          "media": {
+            "name": "Controlar um reprodutor de mídia",
+            "description": "Reproduzir, pausar, pular, ajustar o volume e silenciar",
+            "keywords": "música, tv, caixa de som, spotify, sonos, reproduzir, pausar"
+          },
+          "color": {
+            "name": "Cor de uma luz",
+            "description": "Define a cor da luz",
+            "keywords": "rgb, cor, luz"
+          },
+          "alarm": {
+            "name": "Alarme",
+            "description": "Arma ou desarma uma central de alarme",
+            "keywords": "segurança, armar, desarmar"
+          },
+          "call": {
+            "name": "Ação do Home Assistant",
+            "description": "Qualquer ação de uma integração, com seus campos",
+            "keywords": "serviço, ação, notificação, notificar, tts, integração"
+          },
+          "assist": {
+            "name": "Dizer algo ao Assist",
+            "description": "Envia uma frase ao Assist como se você a tivesse falado",
+            "keywords": "voz, assistente, conversa, frase"
+          },
+          "event": {
+            "name": "Disparar um evento",
+            "description": "Dispara um evento que suas automações podem receber",
+            "keywords": "evento, automação, gatilho"
+          },
+          "show": {
+            "name": "Apenas exibir",
+            "description": "Mostra uma entidade na tecla sem executar ações ao pressioná-la",
+            "keywords": "exibir, mostrar, visualizar, sem ação, sensor, indicador"
+          }
+        },
+        "lights": {
+          "switch": {
+            "name": "Ligar ou desligar a luz",
+            "description": "Liga ou desliga uma luz"
+          },
+          "brightness": {
+            "name": "Brilho da luz",
+            "description": "Altera o brilho"
+          },
+          "temperature": {
+            "name": "Temperatura de cor",
+            "description": "Mais quente ou mais fria"
+          },
+          "color": {
+            "name": "Cor da luz",
+            "description": "Escolhe uma cor"
+          },
+          "effect": {
+            "name": "Efeito da luz",
+            "description": "Define um efeito"
+          },
+          "temperatureBrightness": {
+            "name": "Temperatura e brilho",
+            "description": "Os dois ao mesmo tempo"
+          },
+          "effectBrightness": {
+            "name": "Efeito e brilho",
+            "description": "Os dois ao mesmo tempo"
+          }
+        },
+        "tc002": {
+          "brightness": {
+            "name": "Brilho do TC002",
+            "description": "Altera o brilho da tela"
+          },
+          "app": {
+            "name": "Controle de aplicativos do TC002",
+            "description": "Abre um aplicativo na tela"
+          }
+        },
+        "carousel": {
+          "name": "Carrossel",
+          "description": "Alterna entre vários conteúdos ao vivo a cada toque. Ideal para a tela horizontal",
+          "keywords": "carrossel, girar, vários, tela horizontal, tecla larga, mostrador"
+        }
+      },
+      "liveKeywords": "ao vivo, widget, informação, mostrador"
+    },
+    "plugins": {
+      "sectionBy": "Plugin de {author}",
+      "section": "Plugin",
+      "forDials": "Requer um dispositivo com encoders",
+      "unsupportedController": "Este plugin não é compatível com este controle físico",
+      "otherDock": "Disponível para outros modelos de dispositivo"
+    },
+    "keys": {
+      "space": "Espaço",
+      "home": "Home",
+      "end": "End",
+      "pageUp": "Page Up",
+      "pageDown": "Page Down",
+      "enter": "Enter",
+      "numpadEnter": "Enter numérico",
+      "tab": "Tab",
+      "backspace": "Backspace",
+      "delete": "Delete",
+      "numLock": "Num Lock"
+    },
+    "list": {
+      "empty": "A tecla não executa nenhuma ação ao ser pressionada.",
+      "emptyRandom": "Adicione as ações para o sorteio.",
+      "groupEmpty": "Nenhuma ação ao pressionar.",
+      "add": "Adicionar ação",
+      "addRandom": "Adicionar opção para sorteio",
+      "unknownPlugin": "Ação de um plugin que não está instalado",
+      "actionLabel": "Ação {n}: {name}",
+      "dragLabel": "Arraste para reordenar a ação {n}",
+      "dragTitle": "Arraste para reordenar",
+      "remove": "Remover ação",
+      "when": "Quando",
+      "gestures": {
+        "press": {
+          "label": "Ao pressionar",
+          "heading": "Ao pressionar"
+        },
+        "doublePress": {
+          "label": "Ao pressionar duas vezes",
+          "heading": "Ao pressionar duas vezes · o toque simples aguarda um instante pelo segundo"
+        },
+        "longPress": {
+          "label": "Ao manter pressionado",
+          "heading": "Ao manter pressionado por meio segundo"
+        }
+      },
+      "unavailable": {
+        "navigatesOnce": "Esta tecla já muda a página ou o perfil. Ela só pode fazer isso uma vez",
+        "linesOnlyPress": "Somente o toque simples leva a uma página na área de edição",
+        "noOtherPage": "Crie outra página na área de edição para vinculá-la",
+        "oneProfile": "Há apenas um perfil",
+        "onePlugin": "Cada evento aceita uma ação de plugin"
+      }
+    },
+    "picker": {
+      "description": "Todas as ações do Ulanzi Studio. Busque por nome ou pelo que você quer fazer.",
+      "searchPlaceholder": "Atalho, volume, abrir aplicativo, OBS…",
+      "search": "Buscar ações",
+      "clearSearch": "Limpar busca",
+      "sections": "Seções",
+      "all": "Todas",
+      "showSoon": "Mostrar recursos em breve",
+      "noPermissions": "Sem permissões especiais",
+      "clearFilters": "Limpar filtros",
+      "actions": "Ações",
+      "noResults": "Nenhuma ação corresponde à busca.",
+      "unavailable": "Indisponível",
+      "soon": "Em breve",
+      "plugin": "Plugin",
+      "accessibility": {
+        "macos": "Acessibilidade",
+        "linux": "Permissão de teclado"
+      },
+      "movesDock": "Muda a página ou o perfil"
+    },
+    "details": {
+      "accessibility": {
+        "macos": "O macOS exige permissão de Acessibilidade para o aplicativo digitar ou pressionar teclas.",
+        "linux": "No Linux, autorize o aplicativo com a senha de administrador para ele poder digitar ou pressionar teclas."
+      },
+      "grantPermission": "Conceder permissão",
+      "configureLabel": "Configurar {name}",
+      "dialogDescription": "{description}. As alterações são salvas automaticamente.",
+      "ready": "Pronto para usar.",
+      "done": "Concluir",
+      "pluginMissing": "Plugin não instalado",
+      "address": "Endereço",
+      "textPlaceholder": "O texto a digitar",
+      "textLabel": "Texto a digitar",
+      "pressEnter": "Pressionar Enter ao terminar",
+      "paste": "Colar em vez de digitar",
+      "pasteHint": "(mais rápido, aceita qualquer caractere)",
+      "mediaKey": "Tecla de mídia",
+      "targetPage": "Página de destino",
+      "choosePage": "Escolher uma página",
+      "targetProfile": "Perfil de destino",
+      "chooseProfile": "Escolher um perfil",
+      "wait": "Esperar",
+      "waitSeconds": "Segundos de espera"
+    },
+    "hotkey": {
+      "control": "Controle",
+      "option": "Option",
+      "shift": "Shift",
+      "command": "Command",
+      "recording": "Pressione o atalho…",
+      "none": "Sem atalho",
+      "cancel": "Cancelar",
+      "record": "Gravar",
+      "key": "Tecla do atalho",
+      "keyPlaceholder": "Tecla",
+      "hint": {
+        "macos": "Grave o atalho pressionando-o ou escolha as teclas. Para atalhos do macOS como ⌘Tab e ⌘Espaço, escolha as teclas manualmente.",
+        "windows": "Grave o atalho pressionando-o ou escolha as teclas. Para atalhos do Windows como Alt+Tab e Win+L, escolha as teclas manualmente.",
+        "linux": "Grave o atalho pressionando-o ou escolha as teclas. Para atalhos do ambiente de trabalho como Alt+Tab e Super, escolha as teclas manualmente."
+      }
+    },
+    "http": {
+      "errors": {
+        "badAddress": "O endereço deve começar com http:// ou https://",
+        "noAddress": "Digite o endereço",
+        "headerName": "Um cabeçalho está sem nome ou tem espaços ou símbolos no nome",
+        "headerLines": "O valor de um cabeçalho deve ficar em uma única linha",
+        "timeout": "O tempo limite vai de 1 a 120 segundos",
+        "json": "O corpo não contém JSON válido",
+        "textType": "Informe o tipo de texto do corpo",
+        "formField": "Todos os campos do formulário precisam de um nome"
+      },
+      "summary": {
+        "headers": "{n} cabeçalho | {n} cabeçalhos",
+        "noHeaders": "sem cabeçalhos",
+        "noAddress": "(sem endereço)",
+        "body": {
+          "none": "sem corpo",
+          "json": "corpo JSON",
+          "text": "corpo de texto",
+          "form": "formulário"
+        }
+      },
+      "bodyKinds": {
+        "none": "Nenhum",
+        "json": "JSON",
+        "text": "Texto",
+        "form": "Formulário"
+      },
+      "method": "Método",
+      "url": "Endereço da requisição",
+      "headers": "Cabeçalhos",
+      "addHeader": "Adicionar cabeçalho",
+      "noHeaders": "Sem cabeçalhos.",
+      "name": "Nome",
+      "value": "Valor",
+      "headerName": "Nome do cabeçalho {n}",
+      "headerValue": "Valor do cabeçalho {n}",
+      "removeHeader": "Remover cabeçalho {n}",
+      "body": "Corpo",
+      "bodyKind": "Tipo de corpo",
+      "jsonBody": "corpo JSON",
+      "invalidJson": "JSON inválido: {error}",
+      "jsonHint": "Enviado com Content-Type: application/json",
+      "format": "Formatar",
+      "textType": "Tipo de texto",
+      "textBody": "Corpo de texto",
+      "field": "Campo",
+      "fieldName": "Nome do campo {n}",
+      "fieldValue": "Valor do campo {n}",
+      "removeField": "Remover campo {n}",
+      "addField": "Adicionar campo",
+      "bodyless": "Muitos servidores não esperam um corpo em uma requisição {method}.",
+      "showResult": "Mostrar o resultado na tecla",
+      "showResultHint": "Mostra por um instante um ✓ verde ou um ✗ vermelho",
+      "more": "Mais opções",
+      "timeout": "Tempo limite",
+      "timeoutLabel": "Tempo limite da requisição em segundos",
+      "insecure": "Aceitar certificados inválidos",
+      "insecureHint": "Para dispositivos na sua rede com certificado próprio, como o Home Assistant em https://…local",
+      "tryHint": "Envia a requisição agora e mostra a resposta",
+      "try": "Testar requisição",
+      "failed": "Não foi possível fazer a requisição: {error}",
+      "noContent": "Sem conteúdo.",
+      "truncated": "Apenas os primeiros 64 KB são exibidos."
+    },
+    "obs": {
+      "errors": {
+        "transition": "Escolha a transição",
+        "duration": "Uma transição dura de 50 ms a 20 s",
+        "collection": "Escolha a coleção de cenas",
+        "profile": "Escolha o perfil do OBS",
+        "scene": "Escolha a cena",
+        "sceneAndSource": "Escolha a cena e a fonte",
+        "sourceAndFilter": "Escolha a fonte e o filtro",
+        "source": "Escolha a fonte",
+        "step": "Um passo de volume vai de 1 a 30 dB",
+        "volume": "O volume vai até 100"
+      },
+      "status": {
+        "off": "Desconectado: nenhuma tecla usa o OBS",
+        "connecting": "Conectando ao OBS…",
+        "connected": "Conectado ao OBS {version}",
+        "unreachable": "O OBS está fechado ou o servidor WebSocket está desativado",
+        "passwordRequired": "O OBS solicita uma senha",
+        "wrongPassword": "A senha do OBS está incorreta",
+        "incompatible": "É necessário ter o OBS 28 ou mais recente",
+        "failed": "Não foi possível conectar ao OBS"
+      },
+      "switch": {
+        "record": {
+          "on": "Iniciar",
+          "off": "Parar"
+        },
+        "recordPause": {
+          "on": "Pausar",
+          "off": "Retomar"
+        },
+        "stream": {
+          "on": "Iniciar",
+          "off": "Parar"
+        },
+        "virtualCam": {
+          "on": "Ligar",
+          "off": "Desligar"
+        },
+        "replayBuffer": {
+          "on": "Ligar",
+          "off": "Desligar"
+        },
+        "studioMode": {
+          "on": "Ligar",
+          "off": "Desligar"
+        },
+        "sourceVisibility": {
+          "on": "Mostrar",
+          "off": "Ocultar"
+        },
+        "filter": {
+          "on": "Ativar",
+          "off": "Desativar"
+        },
+        "mute": {
+          "on": "Silenciar",
+          "off": "Reativar som"
+        }
+      },
+      "while": {
+        "record": "enquanto o OBS grava",
+        "recordPause": "enquanto a gravação está pausada",
+        "stream": "enquanto o OBS transmite",
+        "virtualCam": "enquanto a câmera virtual está ligada",
+        "replayBuffer": "enquanto o buffer de replay está ligado",
+        "studioMode": "enquanto o modo estúdio está ligado",
+        "sourceVisibility": "enquanto a fonte está visível",
+        "filter": "enquanto o filtro está ativo",
+        "mute": "enquanto a fonte está silenciada",
+        "scenePreview": "enquanto for a cena da prévia",
+        "sceneProgram": "enquanto for a cena do programa"
+      },
+      "media": {
+        "playPause": "Reproduzir ou pausar",
+        "play": "Reproduzir",
+        "pause": "Pausar",
+        "stop": "Parar",
+        "restart": "Reiniciar",
+        "next": "Próximo",
+        "previous": "Anterior"
+      },
+      "chooseFolder": "Escolha onde salvar as capturas de tela",
+      "transition": "Transição",
+      "duration": "Duração",
+      "durationPlaceholder": "Padrão do OBS",
+      "durationLabel": "Duração da transição em milissegundos",
+      "sourceOrScene": "Fonte ou cena",
+      "programScene": "A cena do programa",
+      "recordingsFolder": "Onde o OBS salva as gravações",
+      "saveToRecordings": "Salvar no mesmo local das gravações do OBS",
+      "folder": "Pasta",
+      "sceneCollection": "Coleção de cenas",
+      "profile": "Perfil do OBS",
+      "scene": "Cena",
+      "toPreview": "Para a prévia",
+      "studioModeHint": "(no modo estúdio)",
+      "source": "Fonte",
+      "chapterPlaceholder": "Nome do capítulo (opcional)",
+      "chapterLabel": "Nome do capítulo",
+      "chapterHint": "Somente para gravação em MP4 híbrido no OBS 30.2 ou mais recente.",
+      "filter": "Filtro",
+      "mediaSource": "Fonte de mídia",
+      "mediaControl": "O que fazer com o vídeo",
+      "audioSource": "Fonte de áudio",
+      "muteOrVolume": "Silenciar ou ajustar o volume",
+      "mute": "Silenciar",
+      "volume": "Volume",
+      "volumeWay": "Como o volume muda",
+      "up": "Aumentar",
+      "down": "Diminuir",
+      "set": "Definir",
+      "percent": "Volume em porcentagem",
+      "decibels": "Decibéis",
+      "setHint": "A posição do controle deslizante no mixer do OBS.",
+      "stepHint": "O volume máximo no mixer do OBS é 0 dB.",
+      "transitionHint": "No modo estúdio, envia a prévia para o programa com a transição escolhida no OBS.",
+      "replayHint": "O buffer de replay precisa estar ativo.",
+      "whatItDoes": "O que faz",
+      "toggle": "Alternar",
+      "follows": "A tecla acompanha o OBS e mostra o estado 2 {state}.",
+      "removeGestures": "Remova o toque duplo e o toque longo para usar dois estados",
+      "giveStates": "Adiciona um segundo estado. Ele aparece {state}",
+      "showOnKey": "Mostrar na tecla se está ativo",
+      "typeByHand": "{status}. Você pode digitar os nomes manualmente.",
+      "settingsLink": "Configurações do OBS",
+      "names": {
+        "pick": "Escolher no OBS: {label}",
+        "pickTitle": "Escolher entre os itens do OBS",
+        "connectTitle": "Conecte o OBS para escolher um item da lista",
+        "reading": "Lendo dados do OBS…",
+        "readFailed": "Não foi possível ler dados do OBS",
+        "none": "Nenhum item no OBS"
+      }
+    },
+    "hass": {
+      "entity": "Entidade",
+      "chooseEntity": "Escolher uma entidade",
+      "searchEntity": "Buscar por nome, área ou ID",
+      "useTyped": "Usar “{id}”",
+      "reading": "Lendo entidades…",
+      "noEntities": "Nenhuma entidade encontrada",
+      "typeId": "Desconectado. Digite o ID da entidade, como light.kitchen",
+      "switch": {
+        "onOff": {
+          "on": "Ligar",
+          "off": "Desligar"
+        },
+        "openClose": {
+          "on": "Abrir",
+          "off": "Fechar"
+        },
+        "lockUnlock": {
+          "on": "Travar",
+          "off": "Destravar"
+        },
+        "startDock": {
+          "on": "Iniciar",
+          "off": "Dispositivo"
+        },
+        "startPause": {
+          "on": "Iniciar",
+          "off": "Pausar"
+        },
+        "armDisarm": {
+          "on": "Armar",
+          "off": "Desarmar"
+        },
+        "enableDisable": {
+          "on": "Ativar",
+          "off": "Desativar"
+        },
+        "runStop": {
+          "on": "Executar",
+          "off": "Parar"
+        },
+        "installSkip": {
+          "on": "Instalar",
+          "off": "Pular"
+        },
+        "upDown": {
+          "on": "Somar",
+          "off": "Subtrair"
+        }
+      },
+      "errors": {
+        "entity": "Escolha a entidade",
+        "step": "O incremento não pode ser zero",
+        "value": "Digite o valor",
+        "range": "O valor está fora do intervalo",
+        "option": "Escolha a opção",
+        "action": "Escolha a ação",
+        "data": "Os campos da ação precisam estar em um objeto",
+        "text": "Digite o que quer dizer",
+        "event": "Dê um nome ao evento, sem espaços"
+      },
+      "while": {
+        "active": "enquanto a entidade estiver ativa",
+        "chosen": "enquanto estiver em “{option}”",
+        "playing": "durante a reprodução",
+        "muted": "enquanto estiver silenciado",
+        "shuffling": "enquanto a ordem aleatória estiver ativa"
+      },
+      "status": {
+        "off": "Desconectado: nenhuma tecla usa o Home Assistant",
+        "connecting": "Conectando ao Home Assistant…",
+        "connected": "Conectado ao Home Assistant {version}",
+        "connectedTo": "Conectado a {location} · Home Assistant {version}",
+        "noAddress": "Falta o endereço do Home Assistant",
+        "unreachable": "O endereço não respondeu. Confira se o Home Assistant está em execução",
+        "notHomeAssistant": "Esse endereço não é do Home Assistant",
+        "certificate": "O certificado não é confiável. Ative “Aceitar certificados não verificados” se confiar no servidor",
+        "tokenRequired": "Falta o token de acesso",
+        "wrongToken": "O Home Assistant rejeitou o token",
+        "failed": "Não foi possível conectar ao Home Assistant"
+      },
+      "cannotSwitch": "Esta entidade apenas mede e não pode ser ligada ou desligada",
+      "whatItDoes": "O que faz",
+      "toggle": "Alternar",
+      "onlyRuns": "Cada toque ativa a entidade.",
+      "runHint": "Cada toque ativa a entidade. Em uma fechadura, libera o trinco.",
+      "level": "O que ajustar",
+      "levels": {
+        "brightness": "Brilho",
+        "colorTemp": "Temperatura de cor",
+        "position": "Posição",
+        "tilt": "Inclinação",
+        "speed": "Velocidade",
+        "volume": "Volume",
+        "temperature": "Temperatura desejada",
+        "humidity": "Umidade desejada",
+        "value": "Valor"
+      },
+      "way": "Como ajustar",
+      "up": "Aumentar",
+      "down": "Diminuir",
+      "set": "Definir",
+      "amount": "Quantidade",
+      "setHint": "Define esse valor dentro dos limites da entidade.",
+      "stepHint": "Ajusta o valor atual sem ultrapassar os limites da entidade.",
+      "optionKind": "Qual opção",
+      "options": {
+        "option": "Item da lista",
+        "effect": "Efeito",
+        "hvacMode": "Modo de climatização",
+        "preset": "Predefinição",
+        "fanMode": "Modo do ventilador",
+        "swingMode": "Oscilação",
+        "source": "Fonte",
+        "soundMode": "Modo de som",
+        "repeat": "Repetição",
+        "mode": "Modo",
+        "operationMode": "Modo de operação",
+        "fanSpeed": "Potência de sucção"
+      },
+      "whichOption": "Qual escolher",
+      "next": "Próximo",
+      "previous": "Anterior",
+      "this": "Esta opção",
+      "option": "Option",
+      "chooseOption": "Escolha a opção",
+      "mediaControl": "O que fazer com o reprodutor",
+      "media": {
+        "playPause": "Reproduzir ou pausar",
+        "play": "Reproduzir",
+        "pause": "Pausar",
+        "stop": "Parar",
+        "next": "Próximo",
+        "previous": "Anterior",
+        "volumeUp": "Aumentar volume",
+        "volumeDown": "Diminuir volume",
+        "mute": "Silenciar ou reativar som",
+        "shuffle": "Ativar ou desativar ordem aleatória"
+      },
+      "color": "Cor da luz",
+      "colorHint": "Liga a luz com esta cor.",
+      "alarmMode": "O que fazer com o alarme",
+      "alarm": {
+        "disarm": "Desarmar",
+        "armHome": "Armar no modo em casa",
+        "armAway": "Armar no modo ausente",
+        "armNight": "Armar no modo noturno",
+        "armVacation": "Armar no modo férias",
+        "armCustomBypass": "Armar no modo personalizado",
+        "trigger": "Disparar"
+      },
+      "assistPlaceholder": "Acenda as luzes da sala",
+      "assistText": "O que dizer ao Assist",
+      "agent": "Agente de conversação",
+      "defaultAgent": "Do Home Assistant",
+      "assistHint": "O Assist interpreta a frase no idioma configurado. Se ele não entender, a tecla exibe um X.",
+      "eventPlaceholder": "taurilanzi_pressed",
+      "eventType": "Tipo de evento",
+      "eventData": "Dados do evento em JSON",
+      "jsonError": "O objeto JSON não é válido",
+      "eventHint": "Dados opcionais em um objeto JSON. Suas automações podem usar o evento como gatilho.",
+      "follows": "A tecla acompanha o Home Assistant e mostra o estado 2 {state}.",
+      "removeGestures": "Remova o toque duplo e o toque longo para usar dois estados",
+      "giveStates": "Adiciona um segundo estado à tecla, exibido {state}",
+      "showOnKey": "Mostrar na tecla quando estiver ativo",
+      "notConnected": "{status}. Você ainda pode digitar as informações manualmente.",
+      "settingsLink": "Configurações do Home Assistant",
+      "code": "Código",
+      "saveCode": "Salvar",
+      "removeCode": "Remover código",
+      "codeFailed": "Não foi possível salvar o código.",
+      "codeSaved": "Código salvo.",
+      "codeHint": "Se o Home Assistant pedir um código para esta entidade, salve-o aqui. Ele é guardado separadamente das teclas e fica oculto.",
+      "call": {
+        "choose": "Escolher",
+        "remove": "Remover {name}",
+        "addOne": "Adicionar…",
+        "addTo": {
+          "areas": "Adicionar uma área…",
+          "devices": "Adicionar um dispositivo…",
+          "floors": "Adicionar um andar…",
+          "labels": "Adicionar uma etiqueta…"
+        },
+        "hours": "Horas",
+        "minutes": "Minutos",
+        "seconds": "Segundos",
+        "jsonHint": "JSON ou texto simples.",
+        "action": "Ação",
+        "chooseAction": "Escolher uma ação",
+        "search": "Buscar por nome ou ID, como notify",
+        "noActions": "Nenhuma ação encontrada",
+        "typeAction": "Desconectado. Digite a ação abaixo",
+        "actionId": "ID da ação",
+        "target": "Onde a ação será executada",
+        "addEntity": "Adicionar entidade",
+        "fields": "Campos",
+        "raw": "Editar como JSON",
+        "data": "Campos da ação em JSON",
+        "rawHint": "Os campos no formato aceito pelo Home Assistant.",
+        "noFields": "Esta ação não tem campos predefinidos. Se precisar de algum, adicione-o em JSON.",
+        "example": "Exemplo: {example}",
+        "clear": "Remover {name}",
+        "noTarget": "Sem alvo"
+      },
+      "states": {
+        "unknown": "Desconhecido",
+        "unavailable": "Indisponível"
+      },
+      "look": {
+        "title": "Como aparece na tecla",
+        "followsOther": "Outra ação da tecla já define seus dois estados",
+        "offColor": "Desligado",
+        "onColor": "Ligado",
+        "failed": "Não foi possível buscar o ícone no Home Assistant.",
+        "icon": "Ícone",
+        "ownIcon": "Escolhido por você",
+        "haIconLive": "Do Home Assistant, acompanha o estado",
+        "haIcon": "Do Home Assistant",
+        "changeIcon": "Alterar",
+        "resetIcon": "Voltar ao do Home Assistant",
+        "name": "Nome",
+        "text": "Texto",
+        "resetName": "Voltar ao do Home Assistant",
+        "nameHint": "Deixe em branco para usar o nome do Home Assistant.",
+        "textHint": "O texto exibido na tecla.",
+        "background": "Alterar o fundo conforme o estado",
+        "mode": "Aparência",
+        "modes": {
+          "tile": "Bloco",
+          "card": "Cartão",
+          "image": "Ícone e texto"
+        },
+        "hints": {
+          "tile": "Uma representação da entidade que se atualiza. Por exemplo, uma persiana acompanha a abertura e um termostato mostra seu seletor.",
+          "card": "Ícone, nome e estado sempre atualizados, com dados relevantes para o tipo de entidade.",
+          "image": "Um ícone e um texto fixos que você pode alterar."
+        }
+      },
+      "summary": {
+        "assist": "Envia a frase ao Assist",
+        "event": "Dispara este evento no Home Assistant"
+      },
+      "showHint": "A tecla só exibe a entidade. Para executar algo ao pressioná-la, adicione outra ação.",
+      "tile": {
+        "press": "Ao pressionar",
+        "nothing": "Nada",
+        "pressHint": "A opção “Nada” apenas exibe a entidade. Você pode adicionar outra ação à tecla.",
+        "onlyShows": "Esta entidade apenas mede. Pressionar a tecla não executa nada.",
+        "does": {
+          "switch": "{on} / {off}",
+          "run": "Ativar",
+          "increment": "Adicionar",
+          "nextOption": "Próxima opção"
+        }
+      }
+    },
+    "path": {
+      "chooseApp": "Escolher um aplicativo",
+      "chooseFile": "Escolher um arquivo",
+      "chooseFolder": "Escolher uma pasta",
+      "apps": "Aplicativos",
+      "closeHint": "Escolha o aplicativo a fechar.",
+      "openHint": "Escolha o que será aberto ao pressionar a tecla.",
+      "changeApp": "Trocar aplicativo",
+      "app": "Aplicativo",
+      "file": "Arquivo",
+      "folder": "Pasta"
+    },
+    "pluginInspector": {
+      "notInstalled": "Instale o plugin desta ação para poder configurá-la.",
+      "notRunning": "O plugin está parado. As configurações podem carregar quando ele iniciar.",
+      "noSettings": "O plugin gerencia esta ação sem configurações adicionais.",
+      "settingsOf": "Configurações de {name}",
+      "website": "Site de {name}",
+      "loading": "Carregando configurações do plugin…",
+      "missingFile": "A página de configurações não foi encontrada. Tente reinstalar o plugin.",
+      "loadFailed": "A página de configurações não carregou. Confira se o plugin está em execução e tente novamente.",
+      "retry": "Tentar novamente"
+    },
+    "sound": {
+      "modes": {
+        "restart": {
+          "name": "Recomeçar",
+          "hint": "Cada toque reinicia a reprodução"
+        },
+        "overlap": {
+          "name": "Sobrepor",
+          "hint": "Cada toque reproduz o som por cima do anterior"
+        },
+        "toggle": {
+          "name": "Pressionar para parar",
+          "hint": "Se estiver tocando, a tecla para o som"
+        },
+        "loop": {
+          "name": "Repetir continuamente",
+          "hint": "Toca sem parar até o próximo toque"
+        }
+      },
+      "uploadFailed": "Não foi possível usar esse arquivo. Use MP3, WAV, M4A, FLAC ou OGG de até 30 MB.",
+      "none": "Sem som",
+      "change": "Alterar",
+      "choose": "Escolher",
+      "file": "Arquivo de áudio",
+      "volume": "Volume",
+      "again": "Ao pressionar novamente",
+      "output": "Saída de áudio",
+      "defaultOutput": "Saída padrão do sistema",
+      "disconnected": "{device} (desconectado)"
+    },
+    "summary": {
+      "openUrl": "Abre {url} no navegador",
+      "noAddress": "Falta o endereço",
+      "open": "Abre {name}",
+      "closeApp": "Fecha {name}",
+      "typeText": "Digita “{text}”",
+      "typeTextEnter": "Digita “{text}” e pressiona Enter",
+      "hotkey": "Pressiona o atalho {keys}",
+      "openPage": "Vai para a página {name}",
+      "switchProfile": "Muda para o perfil {name}",
+      "delay": "Aguarda {seconds} s",
+      "random": "Executa sua única ação | Sorteia uma das {n} ações",
+      "playSound": "Reproduz {name}",
+      "assist": "Diz “{text}” ao Assist",
+      "event": "Dispara o evento {event}"
+    }
+  },
+  "common": {
+    "toasts": {
+      "close": "Fechar aviso"
+    },
+    "colorPicker": {
+      "saturation": "Saturação e brilho",
+      "hue": "Matiz",
+      "hex": "Código da cor",
+      "recent": "Usadas recentemente",
+      "recentSwatch": "Cor recente {color}"
+    },
+    "dialog": {
+      "close": "Fechar diálogo"
+    }
+  },
+  "dock": {
+    "key": {
+      "label": "Tecla {n}",
+      "empty": "Vazia",
+      "remove": "Excluir tecla",
+      "unsupported": "A ação desta tecla é incompatível com este dispositivo"
+    },
+    "control": {
+      "button": "Botão",
+      "encoder": "Encoder",
+      "configured": "Tem ações configuradas",
+      "label": "{kind} {n}"
+    }
+  },
+  "editor": {
+    "control": {
+      "configure": "Configurar ações do controle",
+      "actions": "Ações do controle",
+      "press": "Pressionar",
+      "release": "Soltar",
+      "left": "Girar à esquerda",
+      "right": "Girar à direita",
+      "addRight": "Adicionar ações ao giro à direita"
+    },
+    "inspector": {
+      "resize": "Redimensionar o painel de edição",
+      "noKey": "Selecione uma tecla em qualquer página para ver e editar suas configurações.",
+      "wideKey": "Tela horizontal",
+      "key": "Tecla {number}",
+      "preview": "Prévia em tamanho real · {size}",
+      "states": "Estados da tecla",
+      "state": "Estado {number}",
+      "look": "Aparência",
+      "actions": "Ações adicionais",
+      "actionsHint": "Cada toque executa as ações do estado atual e alterna para o outro.",
+      "twoStatesUnavailable": "Remova as ações de toque duplo ou longo para usar dois estados",
+      "unsaved": "Não foi salvo: {problem}",
+      "saved": "Salvo",
+      "saving": "Salvando…",
+      "tryKey": "Testar tecla",
+      "tryGesture": "Testar um gesto da tecla",
+      "tryWait": "Aguarde o salvamento para testar",
+      "tryHint": "Simula o toque na tecla do dispositivo",
+      "clearKey": "Limpar tecla",
+      "typeSection": "Tipo da tecla",
+      "noMoreActions": "A tecla executa a ação do tipo escolhido. Você pode adicionar outras ações ao toque."
+    },
+    "gestures": {
+      "press": "Pressionar",
+      "doublePress": "Toque duplo",
+      "longPress": "Toque longo"
+    },
+    "errors": {
+      "save": "Não foi possível salvar a tecla.",
+      "try": "Não foi possível testar a tecla.",
+      "upload": "Não foi possível enviar a imagem.",
+      "icon": "Não foi possível baixar o ícone.",
+      "preview": "Não foi possível carregar a prévia da tecla.",
+      "undo": "Não foi possível desfazer.",
+      "redo": "Não foi possível refazer."
+    },
+    "validation": {
+      "urlMissing": "Informe um endereço",
+      "urlScheme": "Use endereços http:// ou https://",
+      "oneNavigation": "Uma tecla só pode mudar a página ou o perfil uma vez",
+      "pageOnlyOnPress": "Apenas o toque simples pode levar a uma página da área de edição",
+      "open": "Escolha o que abrir",
+      "closeApp": "Escolha qual aplicativo fechar",
+      "typeText": "Digite o texto",
+      "hotkey": "Grave ou escolha o atalho",
+      "openPage": "Escolha a página de destino",
+      "switchProfile": "Escolha o perfil",
+      "delay": "A espera pode durar até um minuto",
+      "playSound": "Escolha o som",
+      "random": "Adicione opções à ação aleatória"
+    },
+    "newKey": {
+      "text": "Novo",
+      "page": "Página"
+    },
+    "background": {
+      "title": "Fundo",
+      "solid": "Cor",
+      "gradient": "Gradiente",
+      "color": "Cor do fundo",
+      "from": "Cor inicial do gradiente",
+      "to": "Cor final do gradiente",
+      "angle": "Ângulo"
+    },
+    "image": {
+      "title": "Imagem",
+      "searchIcon": "Buscar ícone",
+      "upload": "Enviar imagem",
+      "editedIcon": "{icon} (editado)",
+      "edited": "Imagem editada",
+      "own": "Imagem própria",
+      "edit": "Editar",
+      "original": "Voltar ao original",
+      "remove": "Remover imagem",
+      "color": "Cor",
+      "iconColor": "Cor do ícone",
+      "fit": "Ajustar",
+      "cover": "Preencher",
+      "inset": "Margem",
+      "originalColors": "Original",
+      "oneColor": "Uma cor",
+      "colors": "Cores da imagem"
+    },
+    "text": {
+      "title": "Texto",
+      "default": "Texto",
+      "show": "Mostrar texto",
+      "content": "Texto da tecla",
+      "insert": "Inserir dados da página",
+      "variables": {
+        "page": "Nome da página",
+        "pageNumber": "Número da página",
+        "pageCount": "Total de páginas"
+      },
+      "size": "Tamanho",
+      "color": "Cor do texto",
+      "top": "Topo",
+      "middle": "Centro",
+      "bottom": "Base"
+    },
+    "timeZone": {
+      "label": "Fuso horário",
+      "mac": "Hora do computador",
+      "search": "Buscar cidade ou fuso…",
+      "searchLabel": "Buscar fuso horário",
+      "noMatch": "Nenhum fuso com esse nome."
+    },
+    "canvas": {
+      "newPage": "Nova página",
+      "newPageHere": "Nova página aqui",
+      "fitAll": "Mostrar tudo",
+      "undo": "Desfazer",
+      "undoTitle": "Desfazer ({shortcut})",
+      "redo": "Refazer",
+      "redoTitle": "Refazer ({shortcut})",
+      "rename": "Renomear página",
+      "pageName": "Nome da página",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "errors": {
+        "link": "Não foi possível vincular a tecla.",
+        "removeKey": "Não foi possível excluir a tecla.",
+        "create": "Não foi possível criar a página.",
+        "move": "Não foi possível mover a página.",
+        "rename": "Não foi possível renomear a página.",
+        "remove": "Não foi possível excluir a página.",
+        "show": "Não foi possível exibir a página.",
+        "duplicate": "Não foi possível duplicar a página.",
+        "home": "Não foi possível alterar a página inicial.",
+        "route": "Não foi possível alterar o trajeto da ligação."
+      }
+    },
+    "page": {
+      "show": "Mostrar no dispositivo",
+      "rename": "Renomear",
+      "duplicate": "Duplicar",
+      "home": "Usar como página inicial",
+      "remove": "Delete",
+      "homePage": "Página inicial",
+      "onDock": "No dispositivo",
+      "options": "Opções de {name}",
+      "linkKey": "Arraste para vincular a tecla {number}"
+    },
+    "link": {
+      "remove": "Excluir tecla e ligação",
+      "removeHint": "Exclui a tecla de origem desta ligação",
+      "bend": "Ponto {number} da linha",
+      "bendHint": "Arraste para mover · clique duas vezes para excluir"
+    },
+    "imageEditor": {
+      "title": "Editar imagem",
+      "frameScreen": "Enquadre a imagem na tela do dispositivo.",
+      "frameKey": "Enquadre a imagem na tecla.",
+      "originalKept": "A imagem original fica guardada para você editar de novo quando quiser.",
+      "stage": "Enquadramento da imagem",
+      "loading": "Carregando imagem…",
+      "hint": "Arraste para mover · role ou faça uma pinça para ampliar · clique duas vezes para preencher",
+      "gapsScreen": "As faixas escuras são os espaços entre as teclas",
+      "gapsKey": "Os espaços mostram o fundo da tecla",
+      "zoom": "Zoom",
+      "zoomOut": "Reduzir zoom",
+      "zoomIn": "Aumentar zoom",
+      "straighten": "Endireitar",
+      "rotateLeft": "Girar à esquerda",
+      "rotateLeftTitle": "Girar à esquerda (Shift+R)",
+      "rotateRight": "Girar à direita",
+      "rotateRightTitle": "Girar à direita (R)",
+      "flipX": "Espelhar na horizontal",
+      "flipY": "Espelhar na vertical",
+      "fill": "Preencher",
+      "fillScreen": "Preenche a tela com a imagem e recorta o excedente",
+      "fillKey": "Preenche a tecla com a imagem e recorta o excedente",
+      "fit": "Ajustar",
+      "fitTitle": "Mostra a imagem inteira",
+      "reset": "Redefinir",
+      "loadError": "Não foi possível carregar a imagem original.",
+      "saveError": "Não foi possível salvar a imagem. Tente novamente.",
+      "copyScreen": "Uma cópia de {width}×{height} px será salva para a proteção de tela.",
+      "copyKey": "Uma cópia de {width}×{height} px será salva para a tecla.",
+      "cancel": "Cancelar",
+      "apply": "Aplicar"
+    },
+    "scenes": {
+      "sunset": "Pôr do sol retrô",
+      "aurora": "Aurora",
+      "ocean": "Oceano",
+      "neon": "Neon",
+      "mountains": "Montanhas",
+      "graphite": "Grafite"
+    },
+    "fontWeights": {
+      "regular": "Regular",
+      "medium": "Médio",
+      "semibold": "Seminegrito",
+      "bold": "Negrito",
+      "black": "Extranegrito"
+    },
+    "type": {
+      "choose": "Escolher o tipo de tecla",
+      "pickerDescription": "O tipo define o que a tecla mostra. Você pode adicionar outras ações depois.",
+      "searchPlaceholder": "Básico, atalho, relógio, OBS, Home Assistant…",
+      "firstChoose": "Escolha o tipo da tecla. Depois você pode configurá-la, adicionar ações e mudar a aparência.",
+      "unknown": "Tipo desconhecido",
+      "basicSummary": "Mostra a aparência definida e executa suas ações",
+      "twoStatesSummary": "A cada toque, alterna para o outro estado",
+      "pageIndicatorSummary": "Mostra a página atual do dispositivo",
+      "configure": "Configurar",
+      "configureLabel": "Configurar {name}",
+      "change": "Alterar tipo de tecla",
+      "widgetDescription": "Atualiza automaticamente no dispositivo. As alterações são salvas automaticamente.",
+      "carouselDescription": "Cada toque passa para o próximo conteúdo. As alterações são salvas automaticamente."
+    }
+  },
+  "icons": {
+    "categories": {
+      "ui24": "Interface de 24 px",
+      "ui16And32": "Interface de 16 e 32 px",
+      "uiOther": "Interface de outros tamanhos",
+      "uiMulticolor": "Interface multicolorida",
+      "material": "Material",
+      "logos": "Logos e marcas",
+      "emoji": "Emoji",
+      "flags": "Bandeiras e mapas",
+      "programming": "Programação",
+      "thematic": "Temáticos",
+      "archived": "Arquivados",
+      "other": "Outros"
+    },
+    "collections": {
+      "label": "Coleção",
+      "all": "Todas as coleções",
+      "search": "Buscar coleção…",
+      "searchLabel": "Buscar coleções",
+      "multicolor": "Multicolorido",
+      "noMatch": "Nenhuma coleção com esse nome."
+    },
+    "details": {
+      "multicolor": "multicolorido"
+    },
+    "picker": {
+      "title": "Buscar ícone",
+      "description": "Busque em inglês ({home}, {play}), cole uma chave ({key}) ou um link do icones.js.org, ou explore uma coleção.",
+      "search": "Buscar ícone",
+      "clear": "Limpar busca",
+      "kind": "Tipo de coleção",
+      "anyKind": "Qualquer tipo",
+      "style": "Estilo",
+      "anyStyle": "Qualquer estilo",
+      "fill": "Preencher",
+      "stroke": "Traço",
+      "color": "Cor",
+      "anyColor": "Qualquer cor",
+      "mono": "Uma cor",
+      "monoHint": "Usam a cor escolhida para a tecla",
+      "multicolor": "Multicolorido",
+      "multicolorHint": "Têm cores próprias",
+      "clearFilters": "Limpar filtros",
+      "category": "Categoria da coleção",
+      "allIcons": "Todos os ícones",
+      "count": "{total} ícone | {total} ícones",
+      "openIcones": "Ver no Icones",
+      "searching": "Buscando…",
+      "error": "Não foi possível buscar. Confira a conexão com a internet.",
+      "recent": "Usadas recentemente",
+      "ideas": "Sugestões para começar",
+      "noResults": "Nenhum resultado.",
+      "truncated": "Apenas os primeiros {shown} são exibidos. Refine a busca ou filtre pela coleção.",
+      "loadMore": "Carregar mais ({left} restantes)",
+      "credit": "Ícones do {iconify}, com mais de 200 coleções gratuitas.",
+      "explore": "Explore no {site}"
+    }
+  },
+  "plugins": {
+    "list": {
+      "title": "Plugins",
+      "add": "Instalar plugin",
+      "fromZip": "Instalar de um arquivo…",
+      "fromFolder": "Instalar de uma pasta…",
+      "reload": "Buscar novos plugins",
+      "openFolder": "Abrir pasta de plugins",
+      "failed": "Não foi possível iniciar os plugins.",
+      "zipFilter": "Pacote do plugin"
+    },
+    "status": {
+      "running": "Em execução",
+      "starting": "Iniciando",
+      "restarting": "Parou e está reiniciando",
+      "passive": "Apenas imagens",
+      "stopped": "Parado"
+    },
+    "version": "versão {version}",
+    "updateAvailable": "Há uma nova versão disponível",
+    "updateTo": "Atualizar para {version}",
+    "updated": "Plugin atualizado",
+    "installed": "Plugin instalado",
+    "installFailed": "Não foi possível instalar o plugin",
+    "errors": {
+      "restart": "Não foi possível reiniciar o plugin",
+      "reload": "Não foi possível recarregar os plugins",
+      "folder": "Não foi possível abrir a pasta de plugins"
+    },
+    "dialog": {
+      "updatedTo": "{name} está na versão {version}.",
+      "updatedLatest": "{name} foi atualizado para a nova versão.",
+      "updateFailed": "Não foi possível atualizar o plugin",
+      "removeFailed": "Não foi possível remover o plugin",
+      "actions": "Ações",
+      "otherModels": "Para encoders ou outros modelos",
+      "updating": "Atualizando…",
+      "restart": "Reiniciar",
+      "folder": "Pasta",
+      "confirmRemove": "Remover o plugin?",
+      "remove": "Remover"
+    },
+    "store": {
+      "title": "Loja de plugins",
+      "description": "Plugins compatíveis com este computador, vindos do Ulanzi Marketplace, Ulanzi Community Store, Mirabox Space, OpenAction Marketplace e do arquivo da Elgato App Store. Os plugins são executados no seu computador. Instale apenas os que você conhece e confia.",
+      "search": "Buscar",
+      "searchLabel": "Buscar plugins",
+      "reload": "Recarregar listas",
+      "manual": "Instalar manualmente",
+      "consent": {
+        "title": "Instalar {name}?",
+        "manualTitle": "Instalar um plugin manualmente?",
+        "risk": "Os plugins rodam no seu computador com as suas permissões. Eles podem ler arquivos, usar a rede e abrir programas, como qualquer aplicativo instalado.",
+        "unchecked": "{store} não verifica o código dos plugins. Instale apenas se confiar em {who}.",
+        "findings": "A verificação automática encontrou alertas neste plugin. Instale apenas se confiar em {who} e tiver revisado o código.",
+        "manual": "Este pacote ainda não foi verificado. Instale apenas se confiar em quem o criou ou forneceu.",
+        "cancel": "Cancelar",
+        "accept": "Instalar"
+      },
+      "loadFailed": "Não foi possível carregar a loja. Confira a conexão e tente novamente.",
+      "loading": "Carregando a loja…",
+      "noMatch": "Nenhum plugin corresponde à busca.",
+      "installed": "Instalado",
+      "ready": "{name} já está disponível no aplicativo.",
+      "downloads": "1 download | {downloads} downloads",
+      "installing": "Instalando…",
+      "install": "Instalar",
+      "source": "Fonte",
+      "warning": "A verificação automática do catálogo encontrou alertas neste plugin ({findings}). Revise o código antes de instalar.",
+      "critical": "{n} críticos",
+      "high": "{n} graves",
+      "secrets": "{n} segredos",
+      "noDetail": "sem detalhes",
+      "dials": "Inclui ações para encoders. A disponibilidade depende do dispositivo e do protocolo do plugin.",
+      "choose": "Escolher um plugin",
+      "sourceLabel": "Fonte",
+      "from": {
+        "ulanzi": "Ulanzi Marketplace",
+        "community": "Ulanzi Community Store",
+        "mirabox": "Mirabox Space",
+        "open_action": "OpenAction Marketplace",
+        "elgato_archive": "Arquivo da Elgato App Store"
+      },
+      "filters": "Filtros",
+      "allSources": "Todas",
+      "statusLabel": "Status",
+      "statuses": {
+        "all": "Todas",
+        "installed": "Instalado",
+        "updates": "Com atualização",
+        "available": "Não instalado"
+      },
+      "kindLabel": "Categoria",
+      "kinds": {
+        "all": "Todas",
+        "tools": "Ferramentas",
+        "streaming": "Transmissão",
+        "office": "Escritório",
+        "creative": "Criação",
+        "lighting": "Iluminação",
+        "audio": "Áudio e música",
+        "gaming": "Jogos",
+        "social": "Redes sociais",
+        "smart_home": "Casa inteligente",
+        "ai": "IA",
+        "other": "Outros"
+      },
+      "count": "Nenhum plugin | 1 plugin | {n} plugins",
+      "clear": "Limpar filtros",
+      "sortLabel": "Ordenar",
+      "clearSearch": "Limpar a busca",
+      "sorts": {
+        "relevance": "Mais relevantes",
+        "popular": "Mais populares",
+        "name": "Por nome",
+        "recent": "Mais recentes"
+      }
+    },
+    "runtime": {
+      "node": "Node.js",
+      "html": "HTML",
+      "python": "Python",
+      "native": "Programa",
+      "shortcuts": "Atalhos de teclado"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "general": "Geral",
+      "dock": "Dispositivo",
+      "presses": "Toques",
+      "new-keys": "Novas teclas",
+      "idle": "Bloqueio e inatividade",
+      "profiles": "Perfis",
+      "integrations": "Integrações",
+      "cloud": "Nuvem"
+    },
+    "general": {
+      "language": "Idioma",
+      "languageHint": "Para o aplicativo e o texto que ele exibe nas teclas.",
+      "system": "Do sistema"
+    },
+    "title": "Configurações",
+    "saveFailed": "Não foi possível salvar as configurações.",
+    "minutes": {
+      "never": "Nunca"
+    },
+    "dock": {
+      "brightness": "Brilho",
+      "brightnessLabel": "Brilho do dispositivo",
+      "sleep": "Suspensão",
+      "sleepHint": "O dispositivo apaga a tela depois desse tempo sem pressionar teclas.",
+      "sleepLabel": "Suspensão do dispositivo",
+      "of": "Configurações de {name}, exibido no editor."
+    },
+    "presses": {
+      "long": "Toque longo",
+      "longHint": "Tempo que a tecla precisa ficar pressionada para contar como toque longo.",
+      "longLabel": "Duração do toque longo",
+      "double": "Toque duplo",
+      "doubleHint": "Prazo para o segundo toque. Uma tecla com toque duplo espera esse tempo antes de executar a ação.",
+      "doubleLabel": "Intervalo do toque duplo"
+    },
+    "newKeys": {
+      "description": "Aparência inicial das teclas criadas no editor, ao desenhar uma ligação ou ao adicionar a tecla Voltar a uma página nova.",
+      "background": "Fundo",
+      "backgroundLabel": "Fundo das novas teclas",
+      "textColor": "Cor do texto",
+      "textColorLabel": "Cor do texto das novas teclas",
+      "font": "Fonte",
+      "fontLabel": "Fonte das novas teclas",
+      "weightLabel": "Peso da fonte das novas teclas",
+      "textSize": "Tamanho do texto",
+      "textSizeLabel": "Tamanho do texto das novas teclas",
+      "position": "Posição do texto",
+      "positionLabel": "Posição do texto das novas teclas",
+      "top": "Topo",
+      "middle": "Centro",
+      "bottom": "Base",
+      "preview": "Aparência de uma nova tecla"
+    },
+    "idle": {
+      "onLock": "Quando o computador estiver bloqueado",
+      "onLockLabel": "O que o dispositivo faz quando o computador é bloqueado",
+      "screensaver": "Proteção de tela",
+      "off": "Tela desligada",
+      "keep": "Manter como está",
+      "idle": "Proteção de tela durante a inatividade",
+      "idleHint": "Após esse tempo sem atividade no dispositivo. O primeiro toque fecha a proteção de tela sem executar ações.",
+      "idleLabel": "Proteção de tela após um período sem atividade no dispositivo",
+      "offAfter": "Apagar a tela",
+      "offAfterHint": "Depois desse tempo na proteção de tela.",
+      "offAfterLabel": "Apagar a tela depois de um tempo na proteção de tela",
+      "brightness": "Brilho da proteção de tela",
+      "image": "Imagem",
+      "imageHint": "O dispositivo guarda uma cópia e a exibe mesmo com o aplicativo fechado.",
+      "editImage": "Editar imagem",
+      "uploadImage": "Enviar imagem",
+      "connectToTry": "Conecte o dispositivo para testar",
+      "stopTrial": "Encerrar teste",
+      "tryOnDock": "Testar no dispositivo",
+      "imageLabel": "Imagem da proteção de tela",
+      "images": "Imagens da proteção de tela",
+      "yourImage": "Sua imagem"
+    },
+    "profiles": {
+      "follow": "Trocar de perfil conforme o aplicativo ativo",
+      "followHint": "Ao trazer um aplicativo vinculado para a frente, o dispositivo muda para o perfil dele. Ao sair, volta ao perfil que você escolheu.",
+      "linkedApps": "Aplicativos vinculados",
+      "linkedAppsHint": "Cada aplicativo pode ser vinculado a um único perfil. Você também pode editá-los no menu do perfil, com o botão direito ou em ⋯ na barra lateral.",
+      "noApps": "Nenhum aplicativo",
+      "edit": "Editar"
+    },
+    "cloud": {
+      "title": "Nuvem",
+      "about": "Sincronize perfis e configurações entre computadores com sua conta do Taurilanzi Cloud. Todas as versões são armazenadas de forma criptografada.",
+      "aboutSignedIn": "Os perfis e as configurações são sincronizados a cada 5 minutos e ao fechar o aplicativo. Perfis marcados como “Somente neste computador” ficam aqui.",
+      "connect": "Conectar este computador",
+      "connectHint": "O navegador será aberto para você entrar na sua conta.",
+      "waiting": "Aguardando o navegador… Entre na sua conta e autorize este computador.",
+      "signIn": "Conectar",
+      "cancel": "Cancelar",
+      "syncing": "Sincronizando…",
+      "paused": "Sincronização pausada",
+      "lastSync": "Sincronizado: {when}",
+      "neverSynced": "Ainda não sincronizado",
+      "syncNow": "Sincronizar agora",
+      "running": "Sincronização automática",
+      "runningHint": "As alterações são enviadas e recebidas automaticamente a cada 5 minutos.",
+      "stopped": "Sincronização pausada",
+      "stoppedHint": "Este computador para de enviar e receber alterações até você retomar a sincronização.",
+      "stop": "Pausar sincronização",
+      "resume": "Retomar",
+      "versions": "Versões",
+      "versionsHint": "Na página web, você pode ver todas as versões de cada perfil e restaurar qualquer uma delas.",
+      "openWeb": "Abrir na web",
+      "signOut": "Desconectar este computador",
+      "signOutHint": "Os perfis permanecem neste computador e na nuvem para seus outros computadores.",
+      "signOutButton": "Desconectar",
+      "elsewhere": "Na nuvem, ausentes neste computador",
+      "elsewhereHint": "Perfis removidos apenas deste computador. Eles ainda estão na nuvem e nos outros computadores.",
+      "bringBack": "Trazer para este computador",
+      "missingPlugins": "Plugins de outros computadores que faltam aqui",
+      "missingPluginsHint": "Os plugins da loja são instalados automaticamente na sincronização. Não foi possível instalar estes:",
+      "missingReasons": {
+        "from_file": "O plugin veio de um arquivo em outro computador. Instale-o manualmente aqui.",
+        "not_here": "O plugin não está disponível para este sistema.",
+        "failed": "A instalação falhou. A sincronização tentará novamente."
+      }
+    }
+  },
+  "shell": {
+    "header": {
+      "search": "Buscar teclas, ações, perfis…"
+    },
+    "sidebar": {
+      "devices": "Dispositivos",
+      "connected": "Conectado",
+      "disconnected": "Desconectado",
+      "account": "Conta",
+      "accountHint": "Conecte este computador à sua conta para sincronizar os perfis com a nuvem.",
+      "settings": "Configurações",
+      "connect": "Conectar",
+      "syncing": "Sincronizando…",
+      "sync": "Sincronizar",
+      "syncOutgoing": "Há alterações deste computador que ainda não chegaram à nuvem",
+      "syncIncoming": "Outros computadores fizeram alterações na nuvem",
+      "accountConnected": "Este computador está conectado à nuvem",
+      "mcp": "IA · MCP",
+      "mcpOff": "Conecte um assistente de IA para configurar o dispositivo por meio de uma conversa",
+      "mcpRunning": "Assistentes de IA podem se conectar",
+      "resize": "Redimensionar a barra lateral"
+    },
+    "statusBar": {
+      "starting": "Iniciando…",
+      "engineDown": "O serviço do aplicativo não está respondendo",
+      "device": "{model} · firmware {firmware}",
+      "disconnected": "Dispositivo desconectado",
+      "paused": "Dispositivo pausado",
+      "brightness": "Brilho de {value}%",
+      "sleep": "Suspensão: {value}",
+      "never": "nunca",
+      "minutes": "{value} min",
+      "grantDock": "Permitir que o aplicativo acesse o dispositivo"
+    },
+    "update": {
+      "title": "Versão {version} disponível",
+      "body": "A instalação reinicia o aplicativo. Se deixar para depois, você receberá um lembrete em uma semana.",
+      "changes": "Ver o que mudou",
+      "installing": "Instalando e reiniciando…",
+      "later": "Lembrar mais tarde",
+      "install": "Instalar agora"
+    },
+    "profiles": {
+      "list": "Perfis",
+      "defaultName": "Perfil {n}",
+      "new": "Novo perfil",
+      "rename": "Renomear perfil",
+      "newHint": "Começa com uma página inicial vazia e se torna o perfil ativo do dispositivo.",
+      "nameLabel": "Nome do perfil",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "create": "Criar",
+      "use": "Usar {name}",
+      "chosenBy": "Selecionado quando {app} ficou em primeiro plano",
+      "linkedApps": "Aplicativos vinculados: {apps}",
+      "options": "Opções de {name}",
+      "menu": {
+        "keep": "Manter este perfil",
+        "use": "Usar este perfil",
+        "rename": "Renomear",
+        "duplicate": "Duplicar",
+        "apps": "Aplicativos vinculados…",
+        "delete": "Delete",
+        "sync": "Ativar sincronização com a nuvem",
+        "local": "Desativar sincronização com a nuvem…",
+        "transfer": "Mover ou copiar para outro dispositivo…"
+      },
+      "errors": {
+        "rename": "Não foi possível renomear o perfil.",
+        "create": "Não foi possível criar o perfil.",
+        "pin": "Não foi possível fixar o perfil.",
+        "switch": "Não foi possível trocar de perfil.",
+        "duplicate": "Não foi possível duplicar o perfil.",
+        "delete": "Não foi possível excluir o perfil.",
+        "move": "Não foi possível mover o perfil.",
+        "sync": "Não foi possível alterar a sincronização do perfil."
+      },
+      "localOnly": "Somente neste computador",
+      "deleteTitle": "Excluir “{name}”?",
+      "deleteBody": "Se excluir de todos os computadores, o perfil também será removido da nuvem. Você ainda pode restaurá-lo na página de versões. Se excluir só aqui, ele continua na nuvem e nos outros computadores.",
+      "deleteHere": "Somente neste computador",
+      "deleteEverywhere": "Em todos os computadores",
+      "localTitle": "Manter “{name}” apenas neste computador?",
+      "localBody": "O perfil deixará de sincronizar. Você quer removê-lo da nuvem e dos outros computadores ou manter essas cópias?",
+      "localKeepCloud": "Manter as cópias",
+      "localRemoveCloud": "Remover dos outros computadores",
+      "notSynced": "Alterações ainda ausentes na nuvem",
+      "synced": "Sincronizado com a nuvem"
+    },
+    "linkedApps": {
+      "title": "Aplicativos de “{name}”",
+      "description": "Quando um desses aplicativos fica em primeiro plano, o dispositivo passa para este perfil. Ao sair, ele volta ao perfil escolhido.",
+      "followOff": "A troca automática de perfil está desativada.",
+      "enableInSettings": "Ative em Configurações",
+      "linked": "Aplicativos vinculados",
+      "remove": "Remover {name}",
+      "none": "Nenhum aplicativo vinculado.",
+      "add": "Somar",
+      "refresh": "Atualizar a lista de aplicativos abertos",
+      "link": "Vincular {name}",
+      "elsewhere": "em “{name}”",
+      "lastUsed": "o último que você usou",
+      "running": "Aplicativos abertos",
+      "linkedHere": "Vinculado",
+      "pickOther": "Escolher outro aplicativo…",
+      "pickTitle": "Escolher um aplicativo",
+      "appsFilter": "Aplicativos",
+      "notAnApp": "O item escolhido não é um aplicativo.",
+      "saveFailed": "Não foi possível salvar a alteração.",
+      "alreadyLinked": "{app} já está vinculado a “{profile}”. Remova o vínculo anterior.",
+      "linkedElsewhere": "{app} já está vinculado a outro perfil.",
+      "linkFailed": "Não foi possível vincular {app}.",
+      "detection": {
+        "needs_extension": "No GNOME, o aplicativo precisa de uma extensão para saber qual aplicativo está em primeiro plano.",
+        "needs_relogin": "A extensão foi instalada. Saia da sessão e entre novamente para o GNOME carregá-la.",
+        "unavailable": "Este ambiente gráfico não informa qual aplicativo está em primeiro plano. A troca automática de perfil fica indisponível.",
+        "install": "Instalar a extensão"
+      }
+    },
+    "docks": {
+      "waiting": "Aguardando dispositivo USB",
+      "saved": "Dispositivos salvos e desconectados",
+      "offlineProfiles": "Perfis offline",
+      "identifyD200X": "Se você conectou uma D200X, gire um encoder ou pressione um botão da base para identificá-la.",
+      "options": "Opções de {name}",
+      "rename": "Renomear",
+      "renameTitle": "Renomear dispositivo",
+      "renameHint": "Deixe em branco para usar o nome do modelo.",
+      "nameLabel": "Nome do dispositivo",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "forget": "Esquecer este dispositivo…",
+      "forgetTitle": "Esquecer {name}?",
+      "forgetBody": "O dispositivo e todos os perfis dele serão excluídos, inclusive da nuvem e dos outros computadores. Para guardar um perfil, mova-o para outro dispositivo antes.",
+      "forgetConfirm": "Esquecer dispositivo",
+      "untested": "Este modelo ainda não foi testado em hardware real. Se algo falhar, abra um chamado no GitHub.",
+      "report": "Abrir um chamado",
+      "understood": "Entendi",
+      "errors": {
+        "focus": "Não foi possível exibir o dispositivo",
+        "rename": "Não foi possível renomear o dispositivo",
+        "forget": "Não foi possível esquecer o dispositivo"
+      },
+      "model": "Modelo",
+      "serial": "Número de série",
+      "noSerial": "Ainda não conectado",
+      "usbTitle": "Dispositivos USB"
+    },
+    "transfer": {
+      "title": "Transferir “{name}” para outro dispositivo",
+      "hint": "As teclas incompatíveis com o dispositivo de destino serão removidas.",
+      "target": "Dispositivo de destino",
+      "fits": "Todas as teclas são compatíveis com o dispositivo de destino.",
+      "removed": "Teclas excluídas por falta de espaço no destino:",
+      "unsupported": "Teclas com alerta de ação incompatível no destino:",
+      "key": "{page}: tecla {number}",
+      "move": "Mover",
+      "copy": "Copiar",
+      "cancel": "Cancelar",
+      "onlyProfile": "Este é o único perfil do dispositivo conectado. Você pode copiá-lo e manter o original no dispositivo.",
+      "errors": {
+        "plan": "Não foi possível verificar a compatibilidade com o dispositivo",
+        "move": "Não foi possível mover o perfil",
+        "copy": "Não foi possível copiar o perfil"
+      }
+    }
+  },
+  "widgets": {
+    "kinds": {
+      "digitalClock": "Relógio digital",
+      "analogClock": "Relógio analógico",
+      "systemMonitor": "Monitor do sistema",
+      "network": "Rede",
+      "countdown": "Contagem regressiva",
+      "worldClocks": "Relógios mundiais",
+      "calendar": "Calendário",
+      "timer": "Temporizador",
+      "battery": "Bateria",
+      "nowPlaying": "Em reprodução",
+      "temperatures": "Temperaturas",
+      "topProcesses": "Maior consumo",
+      "latency": "Latência",
+      "volume": "Volume",
+      "moon": "Fase da Lua",
+      "progress": "Progresso do tempo",
+      "stopwatch": "Cronômetro",
+      "counter": "Contador",
+      "wordClock": "Relógio por extenso",
+      "phrases": "Frases",
+      "hassEntity": "Entidade",
+      "hassGraph": "Gráfico de uma entidade",
+      "hassEntities": "Várias entidades",
+      "hassPicture": "Câmera ou imagem",
+      "hassWeather": "Previsão do tempo",
+      "hassTemplate": "Modelo",
+      "hassTile": "Bloco inteligente"
+    },
+    "periods": {
+      "day": "Dia",
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano"
+    },
+    "metrics": {
+      "cpu": "CPU",
+      "ram": "RAM",
+      "gpu": "GPU",
+      "disk": "Disco"
+    },
+    "lines": {
+      "none": "Nada",
+      "date": "Data",
+      "weekday": "Dia da semana",
+      "weekdayDate": "Dia da semana e data"
+    },
+    "defaultPhrases": {
+      "first": "Um passo de cada vez",
+      "second": "Hoje vai dar certo"
+    },
+    "fields": {
+      "show": "Mostrar",
+      "live": "Informações ao vivo",
+      "list": "Informações ao vivo da tecla",
+      "add": "Adicionar outra",
+      "addLabel": "Adicionar mais informações ao vivo",
+      "removeWidget": "Remover {name}",
+      "several": "São exibidas nesta ordem. Cada toque avança para a próxima.",
+      "alone": "O temporizador, o cronômetro e o contador usam o toque da tecla e por isso ficam fora do carrossel.",
+      "seconds": "Segundos",
+      "showSeconds": "Mostrar segundos",
+      "format": "Formatar",
+      "secondLine": "Abaixo da hora",
+      "secondHand": "Ponteiro dos segundos",
+      "showSecondHand": "Mostrar ponteiro dos segundos",
+      "dateBeside": "Data ao lado",
+      "dateBesideHint": "Dia da semana e data junto ao mostrador",
+      "showDate": "Mostrar a data",
+      "timeZone": "Fuso horário",
+      "label": "Rótulo",
+      "clockPlaceholder": "Por exemplo, Tóquio",
+      "clockLabel": "Rótulo do relógio",
+      "metrics": "Dados",
+      "diskHint": "Uso do disco de inicialização.",
+      "networkHint": "Velocidades de download e upload de todas as conexões do computador.",
+      "view": "Visualização",
+      "bars": "Barras",
+      "figures": "Números",
+      "graph": "Gráfico",
+      "period": "Período",
+      "graphMinutes": "Minutos no gráfico",
+      "minutesUnit": "minutos",
+      "graphNetworkHint": "Download em cor e upload em branco. A escala usa a maior velocidade do período.",
+      "graphHint": "O aplicativo mede a cada 2 segundos enquanto uma tecla tiver um gráfico. Ele começa ao ativar e guarda até 24 horas (1440 minutos). Ao fechar o aplicativo, a medição recomeça.",
+      "until": "Até",
+      "countdownTarget": "Data e hora da contagem regressiva",
+      "countdownPlaceholder": "Por exemplo, Férias",
+      "countdownLabel": "Rótulo da contagem regressiva",
+      "whenReached": "Ao atingir a data",
+      "donePlaceholder": "Concluído!",
+      "whenReachedLabel": "Texto ao atingir a data",
+      "cities": "Cidades",
+      "removeCity": "Remover {city}",
+      "cityName": "Nome de {city}",
+      "addCity": "Adicionar cidade",
+      "citiesHint": "A tela horizontal exibe todas as {max} cidades lado a lado. Uma tecla comum exibe as duas primeiras. Um ponto cheio indica dia e um vazado indica noite.",
+      "calendarHint": "A data de hoje. Na tela horizontal, o mês inteiro com o dia de hoje marcado.",
+      "duration": "Duração",
+      "timerMinutes": "Minutos do temporizador",
+      "timerSeconds": "Segundos do temporizador",
+      "timerPlaceholder": "Por exemplo, Pomodoro",
+      "timerLabel": "Rótulo do temporizador",
+      "whenDone": "Ao terminar",
+      "timeUpPlaceholder": "O tempo acabou!",
+      "whenDoneLabel": "Texto ao terminar",
+      "timerHint": "Pressione a tecla para iniciar ou pausar. Mantenha-a pressionada para reiniciar. As ações da tecla continuam funcionando.",
+      "batteryHint": "Carga da bateria do computador, estado de carregamento e tempo restante. Fica vermelha abaixo de 20% fora da tomada.",
+      "nowPlayingHint": {
+        "macos": "A faixa no app Música ou no Spotify. No primeiro uso, o macOS pede autorização para consultar cada um.",
+        "windows": "A faixa do aplicativo que está tocando, se ele a mostrar nos controles de mídia do Windows, como fazem o Spotify e o navegador.",
+        "linux": "A faixa do reprodutor, se ele compartilhar essa informação com o ambiente gráfico, como fazem o Spotify, o Rhythmbox e o navegador."
+      },
+      "temperaturesHint": "Temperatura do processador, do disco e da bateria em graus. A barra vai de 20 a 100 °C.",
+      "by": "Por",
+      "sortBy": "Ordenar por",
+      "memory": "Memória",
+      "processesHint": "Os três aplicativos com maior consumo, somando os processos com o mesmo nome.",
+      "host": "Host",
+      "hostPlaceholder": "O roteador",
+      "hostLabel": "Host para o ping",
+      "latencyHint": "Envia um ping a cada 2 segundos e mostra os últimos 2 minutos. Use um nome ou endereço, como 1.1.1.1. Em branco, mede o roteador.",
+      "volumeHint": "O volume da saída e do microfone do computador e se estão silenciados.",
+      "moonHint": "Fase da Lua, fração iluminada e tempo até a próxima lua cheia ou nova.",
+      "periods": "Períodos",
+      "progressHint": "Quanto tempo passou de cada período. A semana começa na segunda-feira.",
+      "stopwatchPlaceholder": "Por exemplo, Reunião",
+      "stopwatchLabel": "Rótulo do cronômetro",
+      "stopwatchHint": "Pressione a tecla para iniciar ou pausar. Mantenha-a pressionada para zerar.",
+      "counterPlaceholder": "Por exemplo, Cafés",
+      "counterLabel": "Rótulo do contador",
+      "step": "Cada toque soma",
+      "stepLabel": "Valor somado a cada toque",
+      "counterHint": "Mantenha a tecla pressionada para zerar. O valor é salvo ao fechar o aplicativo. Use um número negativo para subtrair.",
+      "wordClockHint": "As horas por extenso em intervalos de cinco minutos, como “são três e quinze”.",
+      "phrases": "Frases, uma por linha",
+      "phrasesLabel": "Frases",
+      "changeEvery": "Alterar a cada",
+      "phraseSeconds": "Segundos entre frases",
+      "secondsUnit": "segundos",
+      "phrasesHint": "Pressionar a tecla avança para a próxima frase. Com 0, ela só muda ao pressionar.",
+      "style": "Estilo",
+      "font": "Fonte",
+      "textColor": "Cor do texto",
+      "accentColor": "Cor de destaque"
+    },
+    "hass": {
+      "labelPlaceholder": "Nome da entidade",
+      "entity": "Entidade",
+      "shows": "O que exibir",
+      "state": "O estado da entidade",
+      "iconFailed": "Não foi possível buscar o ícone.",
+      "period": "Últimas",
+      "hours": "Horas no gráfico",
+      "hoursUnit": "horas",
+      "label": "Rótulo",
+      "entities": "Entidades",
+      "removeEntity": "Remover entidade",
+      "itemLabel": "Rótulo da entidade",
+      "addEntity": "Adicionar entidade",
+      "entitiesHint": "Até {max} lado a lado na tela horizontal. Teclas quadradas mostram as duas primeiras.",
+      "every": "A cada",
+      "seconds": "Segundos entre imagens",
+      "pictureHint": "As câmeras só são consultadas enquanto a página delas estiver visível no dispositivo.",
+      "forecast": "Com previsão",
+      "forecastHint": "Os próximos dias, na tela horizontal.",
+      "template": "Modelo",
+      "templateHint": "Um modelo do Home Assistant que é recalculado quando os dados que ele lê mudam.",
+      "drawing": "Representação",
+      "autoDrawing": "Automática: {drawing}",
+      "drawings": {
+        "auto": "Automático",
+        "icon": "Ícone",
+        "value": "Apenas o valor",
+        "gauge": "Seletor",
+        "graph": "Gráfico",
+        "bulb": "Lâmpada",
+        "plug": "Tomada",
+        "switch": "Interruptor",
+        "fan": "Ventilador",
+        "curtain": "Cortina",
+        "blind": "Persiana horizontal",
+        "shutter": "Persiana de enrolar",
+        "shade": "Cortina rolô",
+        "garage": "Porta de garagem",
+        "awning": "Toldo",
+        "gate": "Portão",
+        "door": "Porta",
+        "window": "Janela",
+        "valve": "Válvula",
+        "lock": "Travar",
+        "thermometer": "Termômetro",
+        "droplet": "Gota",
+        "battery": "Bateria"
+      },
+      "range": "Escala",
+      "rangeAuto": "automático",
+      "min": "Mínimo",
+      "max": "Máximo",
+      "extra": "Outro valor",
+      "extraRemove": "Remover",
+      "extraHint": "Exibido junto à entidade, como o consumo de uma tomada ou a umidade de um cômodo.",
+      "extraSuggest": "Usar {name}"
+    },
+    "descriptions": {
+      "digitalClock": "Hora em números grandes, com a data ou o dia abaixo",
+      "analogClock": "Um mostrador com ponteiros e data opcional",
+      "systemMonitor": "Uso de CPU, memória, gráficos e disco",
+      "network": "O que a conexão envia e recebe agora",
+      "countdown": "Quanto falta até uma data e hora",
+      "worldClocks": "A hora em várias cidades ao mesmo tempo",
+      "calendar": "O dia do mês e da semana",
+      "timer": "Uma contagem regressiva iniciada e parada pela tecla",
+      "battery": "A bateria do computador",
+      "nowPlaying": "O que está tocando, com a capa",
+      "temperatures": "Temperatura do processador e dos gráficos",
+      "topProcesses": "Aplicativos que mais usam CPU ou memória",
+      "latency": "Latência até um servidor",
+      "volume": "Volume do sistema",
+      "moon": "Fase da Lua hoje",
+      "progress": "Quanto já passou do dia, da semana, do mês e do ano",
+      "stopwatch": "Um cronômetro iniciado e parado pela tecla",
+      "counter": "Um número que aumenta a cada toque",
+      "wordClock": "As horas escritas por extenso",
+      "phrases": "Suas frases em sequência",
+      "hassEntity": "O valor de uma entidade do Home Assistant",
+      "hassGraph": "Histórico de uma entidade em um gráfico",
+      "hassEntities": "Várias entidades em uma só tela",
+      "hassPicture": "Imagem de uma câmera ou entidade",
+      "hassWeather": "Tempo atual e previsão",
+      "hassTemplate": "Texto criado a partir de um modelo do Home Assistant",
+      "hassTile": "Representa a entidade de acordo com seu tipo"
+    }
+  },
+  "integrations": {
+    "kinds": {
+      "obs": "OBS Studio",
+      "hass": "Home Assistant"
+    },
+    "about": {
+      "obs": "O aplicativo se comunica com o OBS Studio pelo obs-websocket, incluído a partir do OBS 28.",
+      "hass": "O aplicativo usa a API WebSocket do Home Assistant com um token de acesso de longa duração. Conecta assim que recebe um endereço e acompanha as alterações em tempo real."
+    },
+    "new": {
+      "obs": "Novo servidor OBS",
+      "hass": "Novo servidor Home Assistant"
+    },
+    "edit": {
+      "obs": "Servidor OBS",
+      "hass": "Servidor Home Assistant"
+    },
+    "connect": "Conectar",
+    "name": "Nome",
+    "nameHint": "Ajuda a identificar o servidor nas ações caso haja mais de um.",
+    "obs": {
+      "host": "Servidor",
+      "port": "Porta",
+      "hostHint": "O computador em que o OBS está aberto. Use 127.0.0.1 se for este.",
+      "password": "Senha",
+      "noPassword": "Sem senha",
+      "passwordHint": "Necessária apenas se a autenticação estiver ativada no OBS.",
+      "howTo": "No OBS, vá a Ferramentas → Configurações do servidor WebSocket, ative o servidor e copie a porta e a senha usando “Mostrar informações de conexão”."
+    },
+    "hass": {
+      "url": "Endereço",
+      "urlHint": "O endereço que você abre no navegador, como http://homeassistant.local:8123, um IP ou o endereço do Nabu Casa.",
+      "insecure": "Aceitar certificados não verificados",
+      "insecureHint": "Para instalações do Home Assistant com HTTPS e certificado próprio.",
+      "token": "Token de acesso",
+      "noToken": "Colar token",
+      "tokenHint": "Um token de longa duração do seu perfil no Home Assistant.",
+      "howTo": "No Home Assistant, abra seu perfil → Segurança → Tokens de acesso de longa duração. Crie um token e cole-o aqui. Ele só aparece uma vez.",
+      "openTokens": "Abrir a página de tokens",
+      "remote": "O Home Assistant também pode controlar o dispositivo. Dispare o evento “taurilanzi” em uma automação com page (uma página do perfil ativo), profile, brightness (0–100) ou wake: true para reativá-lo."
+    },
+    "removeSecret": "Excluir senha ou token",
+    "secretSaved": "Salvo.",
+    "remove": "Remover servidor",
+    "confirmRemove": "Remover “{name}”? Pressione novamente",
+    "close": "Fechar",
+    "save": "Salvar",
+    "errors": {
+      "name": "Dê um nome",
+      "url": "Digite o endereço do Home Assistant",
+      "choose": "Escolha o servidor"
+    },
+    "none": "Você não tem um servidor {kind}",
+    "noneHint": "Adicione um servidor para usar a ação. Ele também aparece em Configurações → Integrações.",
+    "add": "Adicionar servidor {kind}",
+    "server": "Servidor",
+    "addAnother": "Adicionar outro servidor…",
+    "editServer": "Editar {name}",
+    "editButton": "Editar",
+    "empty": "Nenhum servidor {kind} ainda."
+  },
+  "cloudJoin": {
+    "title": "Já existem perfis na nuvem",
+    "body": "Há {count} perfis na nuvem. O que deseja fazer com os deste computador?",
+    "merge": "Manter ambos",
+    "mergeHint": "Manter ambos: os perfis deste computador vão para a nuvem, e os da nuvem vêm para cá. Todos ficam disponíveis em cada computador.",
+    "replace": "Usar apenas os da nuvem",
+    "replaceHint": "Usar apenas os da nuvem: os perfis deste computador serão excluídos e os da nuvem serão mantidos."
+  },
+  "mcp": {
+    "title": "Assistentes de IA (MCP)",
+    "description": "Conecte um assistente de IA (Claude, Cursor, VS Code, Codex…) para configurar perfis, páginas, teclas e ações por meio de uma conversa.",
+    "enable": "Permitir que assistentes de IA configurem o dispositivo",
+    "status": {
+      "running": "Em execução em {url}",
+      "starting": "Iniciando…",
+      "off": "Desativado. Nenhum assistente pode se conectar.",
+      "lastUsed": "Último acesso de {client} {when}",
+      "bridgeClient": "um assistente conectado pela ponte",
+      "someClient": "um assistente"
+    },
+    "about": {
+      "local": "Funciona localmente, apenas neste computador.",
+      "off": "Fica desativado até você ligar aqui. Você pode desligar a qualquer momento.",
+      "rules": "Cada alteração segue as mesmas regras do editor. Uma operação de Desfazer reverte cada lote de alterações do assistente.",
+      "secrets": "Senhas e tokens ficam ocultos para o assistente. Digite-os diretamente no aplicativo.",
+      "plugins": "O assistente pode recomendar plugins. A loja abre na página do plugin e você decide se quer instalar."
+    },
+    "token": {
+      "label": "Token de acesso",
+      "show": "Mostrar token",
+      "hide": "Ocultar token",
+      "regenerate": "Gerar novamente",
+      "hint": "Os assistentes enviam o token para entrar. Guarde-o em segredo. Quem tiver acesso a ele poderá alterar suas configurações.",
+      "confirmTitle": "Gerar um novo token?",
+      "confirmBody": "O token atual para de funcionar imediatamente. Os assistentes que você já configurou só poderão conectar com o novo token.",
+      "cancel": "Cancelar",
+      "confirm": "Gerar novamente"
+    },
+    "copy": "Copiar",
+    "copyFailed": "Não foi possível copiar: {reason}",
+    "close": "Fechar",
+    "setup": {
+      "title": "Conectar um assistente",
+      "other": "Outros",
+      "hints": {
+        "claude-code": "Execute este comando em um terminal. Ele ficará disponível em todos os seus projetos.",
+        "claude-desktop": "No Claude Desktop, abra Settings → Developer → Edit Config e adicione esta configuração a claude_desktop_config.json. Se houver outros servidores, inclua a entrada em mcpServers. Reinicie o Claude Desktop. Ele se conecta pela ponte do aplicativo porque só inicia programas.",
+        "cursor": "Adicione a ~/.cursor/mcp.json ou ao .cursor/mcp.json do projeto. Se houver outros servidores, inclua a entrada em mcpServers.",
+        "vscode": "No VS Code, execute “MCP: Open User Configuration” na paleta de comandos e adicione esta entrada a mcp.json. Se houver outros servidores, inclua a entrada em servers.",
+        "codex": "Adicione a ~/.codex/config.toml. O Codex lê o token da variável de ambiente {variable}.",
+        "gemini": "Execute este comando em um terminal. Ele ficará disponível em todos os seus projetos.",
+        "other": "Assistentes que usam MCP por HTTP (Streamable HTTP) se conectam com este endereço e cabeçalho. Os que apenas iniciam programas (stdio) usam a ponte do aplicativo."
+      },
+      "blocks": {
+        "command": "Command",
+        "config": "Configuração",
+        "url": "Endereço (Streamable HTTP)",
+        "header": "Cabeçalho",
+        "bridge": "Ponte para clientes que apenas iniciam programas (stdio), com o token na variável de ambiente {variable}",
+        "variable": {
+          "unix": "Token na variável de ambiente. Adicione ao ~/.zshrc ou ~/.bashrc para mantê-lo",
+          "windows": "Token na variável de ambiente. Disponível nos terminais abertos depois disso"
+        }
+      }
+    },
+    "examples": {
+      "title": "Experimente pedir:",
+      "streaming": "Crie um perfil para transmissão com minhas cenas do OBS na primeira fileira",
+      "meetings": "Adicione uma página de reuniões com teclas para silenciar o microfone, desligar a câmera e sair da chamada",
+      "tidy": "Escolha um ícone para cada tecla e associe as cores às ações"
+    },
+    "notice": {
+      "title": "Assistente de IA",
+      "edited": "A IA alterou suas configurações",
+      "undo": "Desfazer"
+    },
+    "recommended": "Seu assistente de IA recomenda {name}."
+  }
+}

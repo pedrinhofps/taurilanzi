@@ -11,6 +11,8 @@ use super::language::{Language, current};
 
 static ES: LazyLock<HashMap<String, String>> =
     LazyLock::new(|| flatten(include_str!("../../locales/es.json")));
+static PT_BR: LazyLock<HashMap<String, String>> =
+    LazyLock::new(|| flatten(include_str!("../../locales/pt-BR.json")));
 static EN: LazyLock<HashMap<String, String>> =
     LazyLock::new(|| flatten(include_str!("../../locales/en.json")));
 
@@ -44,15 +46,23 @@ fn table(language: Language) -> &'static HashMap<String, String> {
     match language {
         Language::Es => &ES,
         Language::En => &EN,
+        Language::PtBr => &PT_BR,
     }
 }
 
-/// The text of `key` in the current language, then in English, then the key itself.
+/// The text of `key` in the current language, then in English, then a localized fallback.
 pub fn text(key: &'static str) -> &'static str {
     table(current())
         .get(key)
         .or_else(|| EN.get(key))
-        .map_or(key, String::as_str)
+        .map_or_else(
+            || match current() {
+                Language::Es => "Mensaje no disponible",
+                Language::En => "Message unavailable",
+                Language::PtBr => "Mensagem indisponível",
+            },
+            String::as_str,
+        )
 }
 
 /// `text(key)` with each `{name}` replaced by its value.
@@ -83,27 +93,32 @@ mod tests {
     use super::*;
     use crate::i18n::set;
 
-    fn placeholders(text: &str) -> BTreeSet<String> {
-        text.split('{')
+    fn placeholders(text: &str) -> Vec<String> {
+        let mut names: Vec<_> = text
+            .split('{')
             .skip(1)
             .filter_map(|rest| rest.split_once('}').map(|(name, _)| name.to_owned()))
-            .collect()
+            .collect();
+        names.sort_unstable();
+        names
     }
 
     #[test]
-    fn spanish_and_english_have_the_same_keys_and_placeholders() {
-        let es = keys(Language::Es);
+    fn all_languages_have_the_same_keys_and_placeholders() {
         let en = keys(Language::En);
         fn names<'a>(list: &[(&'a str, &str)]) -> Vec<&'a str> {
             list.iter().map(|(k, _)| *k).collect()
         }
-        assert_eq!(names(&es), names(&en));
-        for ((key, es), (_, en)) in es.iter().zip(&en) {
-            assert!(
-                !es.trim().is_empty() && !en.trim().is_empty(),
-                "{key} is empty"
-            );
-            assert_eq!(placeholders(es), placeholders(en), "{key}");
+        for language in [Language::Es, Language::PtBr] {
+            let translated = keys(language);
+            assert_eq!(names(&translated), names(&en));
+            for ((key, text), (_, english)) in translated.iter().zip(&en) {
+                assert!(
+                    !text.trim().is_empty() && !english.trim().is_empty(),
+                    "{key} is empty"
+                );
+                assert_eq!(placeholders(text), placeholders(english), "{key}");
+            }
         }
     }
 
@@ -167,6 +182,6 @@ mod tests {
         );
         set(Language::Es);
         assert_eq!(text(key), ES[key]);
-        assert_eq!(text("no.such.key"), "no.such.key");
+        assert_eq!(text("no.such.key"), "Mensaje no disponible");
     }
 }

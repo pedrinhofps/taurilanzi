@@ -39,9 +39,12 @@ impl Engine {
             .iter()
             .filter_map(|action| match action {
                 Action::Plugin { action, id, .. } => {
-                    if input.is_some() && !self.config.device_of_page(slot.page)
-                        .and_then(|device| self.model_of(device))
-                        .is_some_and(|model| self.plugin_runs_on(action, model, slot.index))
+                    if input.is_some()
+                        && !self
+                            .config
+                            .device_of_page(slot.page)
+                            .and_then(|device| self.model_of(device))
+                            .is_some_and(|model| self.plugin_runs_on(action, model, slot.index))
                     {
                         return None;
                     }
@@ -59,7 +62,8 @@ impl Engine {
                     ..
                 } = &action
                 {
-                    let (Some(host), Some((instance, dock))) = (&plugins, placements.get(id)) else {
+                    let (Some(host), Some((instance, dock))) = (&plugins, placements.get(id))
+                    else {
                         continue;
                     };
                     if let Some(combo) = host.shortcut(action, settings) {
@@ -71,7 +75,11 @@ impl Engine {
                         let plugin = host.plugin_id(action);
                         if let Some(input) = input {
                             let events = super::plugins::physical_plugin_events(
-                                input, instance, fields, dock.controller, host.stream_deck(action),
+                                input,
+                                instance,
+                                fields,
+                                dock.controller,
+                                host.stream_deck(action),
                             );
                             host.to_main_events(&plugin, &events);
                         } else {
@@ -186,7 +194,15 @@ pub(super) fn check_control_input_key(
     assets: &AssetStore,
     independent_encoder_inputs: bool,
 ) -> Result<(), CommandError> {
-    check_key_lists(config, profile, page, key, assets, true, independent_encoder_inputs)
+    check_key_lists(
+        config,
+        profile,
+        page,
+        key,
+        assets,
+        true,
+        independent_encoder_inputs,
+    )
 }
 
 fn check_key_lists(
@@ -219,10 +235,13 @@ fn check_key_lists(
             "a key with two states cannot have gestures",
         ));
     }
-    if physical_control && !independent_encoder_inputs
+    if physical_control
+        && !independent_encoder_inputs
         && (!key.long_press.is_empty() || key.second_state.is_some())
     {
-        return Err(CommandError::InvalidActions("buttons only have press and release actions"));
+        return Err(CommandError::InvalidActions(
+            "buttons only have press and release actions",
+        ));
     }
     let others = [&key.double_press, &key.long_press]
         .into_iter()
@@ -238,8 +257,16 @@ fn check_key_lists(
                 "a plugin action only goes in the list of a simple press",
             ));
         }
-        if physical_control && list.iter().filter(|a| matches!(a, Action::Plugin { .. })).count() > 1 {
-            return Err(CommandError::InvalidActions("an event can hold one plugin action at most"));
+        if physical_control
+            && list
+                .iter()
+                .filter(|a| matches!(a, Action::Plugin { .. }))
+                .count()
+                > 1
+        {
+            return Err(CommandError::InvalidActions(
+                "an event can hold one plugin action at most",
+            ));
         }
         check_actions(config, profile, page, list)?;
     }
@@ -483,7 +510,9 @@ mod tests {
         let p = &config.profiles[0];
         let home = p.pages[0].id;
         let look = || Appearance {
-            background: Background::Solid { color: Color::BLACK },
+            background: Background::Solid {
+                color: Color::BLACK,
+            },
             layers: Vec::new(),
         };
         let key = Key {
@@ -492,13 +521,19 @@ mod tests {
             actions: vec![Action::Home],
             double_press: vec![Action::Back],
             long_press: vec![Action::NextPage],
-            second_state: Some(KeyState { appearance: look(), actions: vec![Action::PreviousPage] }),
+            second_state: Some(KeyState {
+                appearance: look(),
+                actions: vec![Action::PreviousPage],
+            }),
         };
         let (_dir, assets) = assets();
         let encoded = serde_json::to_vec(&key).unwrap();
         let loaded: Key = serde_json::from_slice(&encoded).unwrap();
         assert_eq!(loaded, key, "all event lists survive config serialization");
-        assert!(check_key(&config, p, home, &key, &assets).is_err(), "ordinary keys keep the exclusivity rule");
+        assert!(
+            check_key(&config, p, home, &key, &assets).is_err(),
+            "ordinary keys keep the exclusivity rule"
+        );
         assert!(check_control_input_key(&config, p, home, &key, &assets, true).is_ok());
         let plugin = Action::Plugin {
             action: "com.example.plugin.action".into(),
@@ -507,8 +542,16 @@ mod tests {
             resources: serde_json::Value::Null,
         };
         let binding = || match plugin.clone() {
-            Action::Plugin { action, settings, resources, .. } => Action::Plugin {
-                action, id: Uuid::new_v4(), settings, resources,
+            Action::Plugin {
+                action,
+                settings,
+                resources,
+                ..
+            } => Action::Plugin {
+                action,
+                id: Uuid::new_v4(),
+                settings,
+                resources,
             },
             _ => unreachable!(),
         };
@@ -516,12 +559,18 @@ mod tests {
             actions: vec![binding()],
             double_press: vec![binding()],
             long_press: vec![binding()],
-            second_state: Some(KeyState { appearance: look(), actions: vec![binding()] }),
+            second_state: Some(KeyState {
+                appearance: look(),
+                actions: vec![binding()],
+            }),
             ..key
         };
         assert!(check_key(&config, p, home, &with_plugin, &assets).is_err());
         assert!(check_control_input_key(&config, p, home, &with_plugin, &assets, true).is_ok());
-        assert!(check_control_input_key(&config, p, home, &with_plugin, &assets, false).is_err(), "buttons cannot have encoder event lists");
+        assert!(
+            check_control_input_key(&config, p, home, &with_plugin, &assets, false).is_err(),
+            "buttons cannot have encoder event lists"
+        );
 
         let button = Key {
             kind: Some(crate::config::KeyKind::Basic),
@@ -532,7 +581,11 @@ mod tests {
             second_state: None,
         };
         assert!(check_control_input_key(&config, p, home, &button, &assets, false).is_ok());
-        let button_plugin = Key { actions: vec![binding()], double_press: vec![binding()], ..button };
+        let button_plugin = Key {
+            actions: vec![binding()],
+            double_press: vec![binding()],
+            ..button
+        };
         assert!(check_key(&config, p, home, &button_plugin, &assets).is_err());
         assert!(check_control_input_key(&config, p, home, &button_plugin, &assets, false).is_ok());
     }
@@ -658,16 +711,24 @@ mod tests {
         for profile in &config.profiles {
             for page in &profile.pages {
                 for (index, key) in &page.keys {
-                    let control_kind = config.device(profile.device)
+                    let control_kind = config
+                        .device(profile.device)
                         .filter(|device| device.model == "ulanzi.d200x")
                         .and_then(|device| crate::driver::model(&device.model))
                         .and_then(|model| model.control(*index))
                         .map(|control| control.kind);
                     let encoder = control_kind == Some(crate::driver::ControlKind::Encoder);
-                    let physical_control = encoder
-                        || control_kind == Some(crate::driver::ControlKind::Button);
+                    let physical_control =
+                        encoder || control_kind == Some(crate::driver::ControlKind::Button);
                     let result = if physical_control {
-                        check_control_input_key(&config, profile, page.id, key, &store.assets, encoder)
+                        check_control_input_key(
+                            &config,
+                            profile,
+                            page.id,
+                            key,
+                            &store.assets,
+                            encoder,
+                        )
                     } else {
                         check_key(&config, profile, page.id, key, &store.assets)
                     };

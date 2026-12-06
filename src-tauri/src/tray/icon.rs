@@ -53,7 +53,11 @@ pub fn create(app: &AppHandle, engine: &EngineHandle) -> tauri::Result<()> {
         loop {
             match events.recv().await {
                 Ok(EngineEvent::State(snapshot)) => on_state(&app, snapshot),
-                Ok(EngineEvent::Key { .. } | EngineEvent::KeyImage { .. })
+                Ok(
+                    EngineEvent::Key { .. }
+                    | EngineEvent::KeyImage { .. }
+                    | EngineEvent::DockNotice { .. },
+                )
                 | Err(RecvError::Lagged(_)) => {}
                 Err(RecvError::Closed) => break,
             }

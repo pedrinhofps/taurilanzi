@@ -102,7 +102,7 @@ describe('plugins of the stores', () => {
         version: '2.0.0',
         description: 'Downloads from anywhere.',
         deviceTypes: ['deck', 'dial'],
-        platforms: ['mac'],
+        platforms: ['mac', 'linux'],
         downloads: 5,
         downloadUrl: 'https://downloads.example.com/risky.zip',
         security: { status: 'findings', high: 2 },
@@ -230,7 +230,7 @@ describe('plugins of the stores', () => {
     rmSync(work, { recursive: true, force: true })
   })
 
-  it('lists what runs on a Mac with a D200 from every store, the free ones, in Spanish', async () => {
+  it('lists compatible plugins for the current platform with a D200 from every store, the free ones, in Spanish', async () => {
     await button('Instalar plugin').click()
     await expect($('[data-store-dialog]')).toBeDisplayed()
     await expect($('[aria-label="Buscar plugins"]')).toBeFocused()
@@ -313,7 +313,7 @@ describe('plugins of the stores', () => {
   it('warns about findings and only downloads from the stores\' hosts', async () => {
     await $('[data-store-plugin="com.taurilanzi.risky.ulanziPlugin"]').click()
     await expect(details()).toHaveText(expect.stringContaining('ha encontrado avisos'))
-    await expect(details()).toHaveText(expect.stringContaining('diales'))
+    await expect(details()).toHaveText(expect.stringContaining('encoders'))
     await expect(details().$('[data-store-origin]')).toHaveText('Ulanzi Community Store')
     await shot('store-warning')
     await button('Instalar', details()).click()

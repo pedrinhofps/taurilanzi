@@ -71,11 +71,13 @@ describe('the action catalog', () => {
   })
 
   it('edits shortcuts, waits, random picks, text and sounds, and saves them', async () => {
+    const mac = process.platform === 'darwin'
+    const shortcut = mac ? '⌘C' : 'Control+C'
     await addAction('hotkey')
     let dialog = await settingsDialog()
     await chooseOption('Tecla del atajo', 'C')
-    await dialog.$('[aria-label="Comando"]').click()
-    await expect(dialog.$('[data-shortcut]')).toHaveText('⌘C')
+    await dialog.$(`[aria-label="${mac ? 'Comando' : 'Control'}"]`).click()
+    await expect(dialog.$('[data-shortcut]')).toHaveText(shortcut)
     await done()
 
     await addAction('delay')
@@ -112,7 +114,7 @@ describe('the action catalog', () => {
     await done()
 
     expect(await actionSummaries()).toEqual([
-      'Pulsa el atajo ⌘C',
+      `Pulsa el atajo ${shortcut}`,
       'Espera 1,5 s',
       'Hace una de 2 acciones al azar',
       'Escribe «hola»',
@@ -122,7 +124,7 @@ describe('the action catalog', () => {
     await saved()
     const list = homePage(await state()).keys[index]!.actions
     expect(list.map(a => a.type)).toEqual(['hotkey', 'delay', 'random', 'type_text', 'play_sound'])
-    expect(list[0]).toEqual({ type: 'hotkey', keys: { key: 'KeyC', command: true, shift: false, option: false, control: false } })
+    expect(list[0]).toEqual({ type: 'hotkey', keys: { key: 'KeyC', command: mac, shift: false, option: false, control: !mac } })
     expect(list[1]).toEqual({ type: 'delay', ms: 1500 })
     expect(list[2]).toEqual({ type: 'random', actions: [{ type: 'media', key: 'mute' }, { type: 'stop_sounds' }] })
     expect(list[3]).toMatchObject({ type: 'type_text', text: 'hola', paste: true })

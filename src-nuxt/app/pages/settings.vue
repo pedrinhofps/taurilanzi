@@ -19,6 +19,7 @@ const LANGUAGES: { value: LanguageChoice, label: string | null }[] = [
   { value: 'system', label: null },
   { value: 'es', label: 'Español' },
   { value: 'en', label: 'English' },
+  { value: 'pt-BR', label: 'Português (Brasil)' },
 ]
 /** Kept in the address, so a reload stays on the same tab. */
 const tab = computed({

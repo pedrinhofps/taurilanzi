@@ -28,6 +28,11 @@ pub async fn plugin_catalog(state: PluginState<'_>) -> Result<PluginCatalog> {
     Ok(plugins(&state)?.catalog())
 }
 
+fn plugin_task_error(err: impl std::fmt::Display) -> IpcError {
+    log::warn!("plugin operation failed: {err}");
+    IpcError::new(ErrorKind::Failed, tr!("plugins.operationFailed"))
+}
+
 /// Installs a plugin from its ZIP or its `.ulanziPlugin` folder, and returns its id.
 #[tauri::command]
 #[specta::specta]
@@ -40,8 +45,11 @@ pub async fn install_plugin(
     let shelf = plugins.clone();
     let id = tauri::async_runtime::spawn_blocking(move || shelf.install(&PathBuf::from(path)))
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))?
-        .map_err(|err| IpcError::new(ErrorKind::Invalid, err.to_string()))?;
+        .map_err(plugin_task_error)?
+        .map_err(|err| {
+            log::warn!("could not change installed plugins: {err:?}");
+            IpcError::new(ErrorKind::Invalid, err.to_string())
+        })?;
     note_installed(&engine, &plugins, &id, None).await;
     Ok(id)
 }
@@ -58,8 +66,11 @@ pub async fn uninstall_plugin(
     let plugin = id.clone();
     tauri::async_runtime::spawn_blocking(move || plugins.uninstall(&plugin))
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))?
-        .map_err(|err| IpcError::new(ErrorKind::Invalid, err.to_string()))?;
+        .map_err(plugin_task_error)?
+        .map_err(|err| {
+            log::warn!("could not change installed plugins: {err:?}");
+            IpcError::new(ErrorKind::Invalid, err.to_string())
+        })?;
     if let Err(err) = engine.plugin_uninstalled(id).await {
         log::warn!("could not keep the uninstalled plugin out of sync: {err}");
     }
@@ -93,7 +104,7 @@ pub async fn store_plugins(state: PluginState<'_>, refresh: bool) -> Result<Vec<
     let plugins = plugins(&state)?;
     tauri::async_runtime::spawn_blocking(move || plugins.store(refresh))
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))?
+        .map_err(plugin_task_error)?
         .map_err(|err| IpcError::new(ErrorKind::Unavailable, err.to_string()))
 }
 
@@ -110,7 +121,7 @@ pub async fn install_store_plugin(
     let package = id.clone();
     let plugin = tauri::async_runtime::spawn_blocking(move || shelf.install_from_store(&package))
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))?
+        .map_err(plugin_task_error)?
         .map_err(|err| IpcError::new(ErrorKind::Invalid, err))?;
     note_installed(&engine, &plugins, &plugin, Some(id)).await;
     Ok(plugin)
@@ -123,7 +134,7 @@ pub async fn reload_plugins(state: PluginState<'_>) -> Result<()> {
     let plugins = plugins(&state)?;
     tauri::async_runtime::spawn_blocking(move || plugins.reload())
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))
+        .map_err(plugin_task_error)
 }
 
 #[tauri::command]
@@ -132,7 +143,8 @@ pub async fn restart_plugin(state: PluginState<'_>, id: String) -> Result<()> {
     let plugins = plugins(&state)?;
     tauri::async_runtime::spawn_blocking(move || plugins.restart(&id))
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))
+        .map_err(plugin_task_error)?
+        .map_err(|err| IpcError::new(ErrorKind::Unavailable, err))
 }
 
 /// Opens the app's plugin folder in the file manager.
@@ -142,6 +154,6 @@ pub async fn show_plugins_folder(state: PluginState<'_>) -> Result<()> {
     let folder = plugins(&state)?.folder().to_string_lossy().into_owned();
     tauri::async_runtime::spawn_blocking(move || crate::actions::open(&folder))
         .await
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))?
-        .map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))
+        .map_err(plugin_task_error)?
+        .map_err(plugin_task_error)
 }

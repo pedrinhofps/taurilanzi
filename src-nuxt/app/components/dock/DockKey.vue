@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Trash2, TriangleAlert } from '@lucide/vue'
+import PhysicalControlFace from './PhysicalControlFace.vue'
 import { keyRadius } from '~/lib/dock'
 
 const props = defineProps<{
@@ -42,7 +43,7 @@ function click() {
 
 <template>
   <div
-    class="absolute"
+    :class="props.physical ? 'relative aspect-square' : 'absolute'"
     data-key-slot
     :data-page="props.page"
     :data-index="props.index"
@@ -50,11 +51,16 @@ function click() {
     <button
       type="button"
       :aria-label="props.physical ? t('dock.control.label', { kind: t(`dock.control.${props.physical}`), n: props.index - (props.physical === 'encoder' ? 16 : 14) }) : t('dock.key.label', { n: props.index + 1 })"
-      class="group nopan absolute inset-0 touch-none overflow-hidden bg-neutral-900 ring-offset-black transition outline-none select-none focus-visible:ring-2 focus-visible:ring-ring"
-      :style="{ borderRadius: keyRadius(props.aspect) }"
+      class="group nopan absolute inset-0 touch-none transition outline-none select-none"
+      :aria-pressed="props.physical ? props.selected : undefined"
+      :aria-description="props.physical && props.configured ? t('dock.control.configured') : undefined"
+      :style="props.physical ? undefined : { borderRadius: keyRadius(props.aspect) }"
       :class="[
-        props.compact ? 'ring-offset-1' : 'ring-offset-2',
-        over ? 'ring-2 ring-sky-400' : props.selected ? 'ring-2 ring-white' : 'hover:ring-2 hover:ring-neutral-600',
+        props.physical
+          ? 'grid place-items-center'
+          : ['overflow-hidden bg-neutral-900 ring-offset-black focus-visible:ring-2 focus-visible:ring-ring',
+            props.compact ? 'ring-offset-1' : 'ring-offset-2',
+            over ? 'ring-2 ring-sky-400' : props.selected ? 'ring-2 ring-white' : 'hover:ring-2 hover:ring-neutral-600'],
         props.pressed ? 'scale-95 brightness-125' : '',
         lifted ? 'opacity-30' : '',
         props.configured ? 'cursor-grab' : '',
@@ -79,12 +85,18 @@ function click() {
       >
         {{ t('dock.key.empty') }}
       </span>
-      <span v-if="props.physical" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-neutral-400">
-        <span class="grid size-7 place-items-center rounded-full border-2 border-neutral-500 bg-neutral-800 shadow-inner" :class="props.physical === 'encoder' ? 'size-9' : ''">
-          <span v-if="props.physical === 'encoder'" class="h-3 w-0.5 bg-neutral-400" />
-        </span>
-        <span v-if="!props.compact" class="text-[9px] uppercase tracking-wider">{{ props.physical === 'encoder' ? t('dock.control.encoder') : t('dock.control.button') }} {{ props.index - (props.physical === 'encoder' ? 16 : 14) }}</span>
-      </span>
+      <PhysicalControlFace
+        v-if="props.physical"
+        :kind="props.physical"
+        class="pointer-events-none transition group-focus-visible:outline-2 group-focus-visible:outline-ring"
+        :class="over ? 'outline-2 outline-sky-400' : props.selected ? 'outline-2 outline-white' : 'group-hover:outline group-hover:outline-neutral-500'"
+      />
+      <span
+        v-if="props.physical && props.configured"
+        aria-hidden="true"
+        class="pointer-events-none absolute bottom-[2%] left-1/2 aspect-square w-[5%] -translate-x-1/2 rounded-full bg-sky-400/80"
+        data-control-configured
+      />
       <span
         v-if="props.configured && props.unsupported"
         class="pointer-events-none absolute top-[6%] left-[6%] grid size-[22%] max-h-6 max-w-6 place-items-center rounded-full bg-amber-500 text-black"

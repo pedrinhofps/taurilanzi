@@ -48,6 +48,8 @@ fn locale() -> &'static str {
     match i18n::current() {
         Language::Es => "es",
         Language::En => "en",
+        // The hosted account page has English and Spanish routes.
+        Language::PtBr => "en",
     }
 }
 

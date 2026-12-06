@@ -101,7 +101,7 @@ pub struct CatalogPlugin {
     pub stars: u32,
     pub source_url: Option<String>,
     pub security: Security,
-    /// Also has dials, which the app does not support yet.
+    /// The store lists actions for encoders.
     pub dials: bool,
     /// The version installed in the app, if it is.
     pub installed: Option<String>,

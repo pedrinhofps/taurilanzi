@@ -7,6 +7,7 @@ import type { CatalogEntry } from '~/lib/actions/catalog'
 import { KEY_DRAFT, KEY_TARGET } from '~/lib/actions/key-draft'
 import { applyType, hasTypeSettings } from '~/lib/key-kinds'
 import type { Gesture } from '~/types/engine'
+import PhysicalControlFace from '~/components/dock/PhysicalControlFace.vue'
 import { isWide, keyAspect, keyRadius, keySize } from '~/lib/dock'
 
 /** How wide the preview of a square key is, and the widest any preview goes, in rem. */
@@ -24,6 +25,8 @@ const target = toRef(props, 'target')
 const { stored, draft, state, editing, shownWidget, preview, dirty, invalid, status, error, create, clear, uploadImage, pickIcon, tryKey } = useKeyEditor(target)
 const { pages } = useWorkspace()
 const { snapshot, previewUrl, model } = useEngine()
+const previewFailed = ref(false)
+watch(preview, () => { previewFailed.value = false })
 
 /** Dragging the left edge resizes the inspector; the width is kept for next time. */
 const width = useLocalStorage('inspector-width', DEFAULT_WIDTH)
@@ -62,7 +65,7 @@ const shape = computed(() => {
   }
 })
 const title = computed(() => physical.value
-  ? t(`dock.control.${physicalKind.value}`) + ` ${index.value - (physicalKind.value === 'encoder' ? 16 : 14)}`
+  ? t('dock.control.label', { kind: t(`dock.control.${physicalKind.value}`), n: index.value - (physicalKind.value === 'encoder' ? 16 : 14) })
   : (wide.value ? t('editor.inspector.wideKey') : t('editor.inspector.key', { number: (props.target?.index ?? 0) + 1 })))
 const pageName = computed(() => pages.value.find(p => p.id === props.target?.page)?.name ?? '')
 
@@ -164,8 +167,8 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
 
     <div v-else-if="!draft && physical" class="flex flex-col gap-3 p-5" data-control-actions-start>
       <div class="flex flex-col items-center gap-2 border-b p-5">
-        <div class="grid size-16 place-items-center border-4 border-neutral-600 bg-neutral-900 shadow-inner" :class="physicalKind === 'encoder' ? 'rounded-full' : 'rounded-xl'">
-          <span v-if="physicalKind === 'encoder'" class="h-5 w-1 rounded bg-neutral-400" />
+        <div class="grid size-16 place-items-center">
+          <PhysicalControlFace v-if="physicalController" :kind="physicalController" />
         </div>
         <p class="text-sm font-medium">{{ title }} · {{ pageName }}</p>
       </div>
@@ -205,16 +208,17 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
     <template v-else>
       <ScrollArea class="min-h-0 flex-1">
         <div class="flex flex-col items-center gap-2 border-b p-5">
-          <div v-if="physical" class="grid size-16 place-items-center border-4 border-neutral-600 bg-neutral-900 shadow-inner" :class="physicalKind === 'encoder' ? 'rounded-full' : 'rounded-xl'">
-            <span v-if="physicalKind === 'encoder'" class="h-5 w-1 rounded bg-neutral-400" />
+          <div v-if="physical" class="grid size-16 place-items-center">
+            <PhysicalControlFace v-if="physicalController" :kind="physicalController" />
           </div>
           <div v-else :style="{ width: shape.width }">
-            <img v-if="preview" :src="preview" alt="" class="w-full" :style="{ borderRadius: shape.borderRadius }" data-key-preview>
+            <img v-if="preview && !previewFailed" :src="preview" alt="" class="w-full" :style="{ borderRadius: shape.borderRadius }" data-key-preview @error="previewFailed = true">
             <div v-else class="w-full bg-neutral-900" :style="shape" />
           </div>
           <p class="text-sm font-medium">
             {{ title }} · {{ pageName }}
           </p>
+          <p v-if="previewFailed && !physical" class="text-xs text-destructive" role="status">{{ t('editor.errors.preview') }}</p>
           <p v-if="!physical" class="text-xs text-muted-foreground">
             {{ t('editor.inspector.preview', { size: `${size.width} × ${size.height}` }) }}
           </p>

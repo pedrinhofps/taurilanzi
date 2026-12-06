@@ -1,4 +1,5 @@
 import { $, browser, expect } from '@wdio/globals'
+import type { IpcError } from '../../../src-nuxt/app/ipc/bindings'
 import {
   button,
   center,
@@ -8,11 +9,13 @@ import {
   engine,
   menuItem,
   node,
+  photoPng,
   shot,
   state,
 } from '../helpers'
 
-const FINDER = { id: 'com.apple.finder', name: 'Finder' }
+const APP = { id: 'com.taurilanzi.e2e.profile-app', name: 'Test Drawing App' }
+type FixtureWindow = Window & { restoreProfileAppFixture?: () => void }
 
 function row(name: string) {
   return $(`[data-profile="${name}"]`)
@@ -43,6 +46,44 @@ async function nameIt(title: string, value: string, confirm: string) {
 }
 
 describe('the profiles', () => {
+  before(async () => {
+    await browser.execute((app, icon) => {
+      // Supply the desktop's app list and icon. Profile commands still use the real engine.
+      const fixtureWindow = window as FixtureWindow
+      const internals = (window as any).__TAURI_INTERNALS__
+      const runningApps = internals.convertFileSrc('running_apps', 'ipc')
+      const fetch = window.fetch
+      window.fetch = (input, init) => input === runningApps
+        ? Promise.resolve(new Response(JSON.stringify([app]), {
+            headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
+          }))
+        : fetch.call(window, input, init)
+
+      const prototype = HTMLImageElement.prototype
+      const src = Object.getOwnPropertyDescriptor(prototype, 'src')!
+      const path = `/app-icon/${encodeURIComponent(app.id)}`
+      Object.defineProperty(prototype, 'src', {
+        ...src,
+        set(this: HTMLImageElement, url: string) {
+          if (url === `deck://localhost${path}` || url === `http://deck.localhost${path}`) {
+            this.srcset = icon
+          }
+          src.set!.call(this, url)
+        },
+      })
+
+      fixtureWindow.restoreProfileAppFixture = () => {
+        window.fetch = fetch
+        Object.defineProperty(prototype, 'src', src)
+        delete fixtureWindow.restoreProfileAppFixture
+      }
+    }, APP, `data:image/png;base64,${photoPng(16, 16).toString('base64')}`)
+  })
+
+  after(async () => {
+    await browser.execute(() => (window as FixtureWindow).restoreProfileAppFixture?.())
+  })
+
   it('lists the profiles in the sidebar without their pages', async () => {
     await expect(row('Predeterminado')).toBeDisplayed()
     await expect(row('Predeterminado')).toHaveAttribute('aria-current', 'true')
@@ -75,20 +116,23 @@ describe('the profiles', () => {
   })
 
   it('links apps, shows their icons and keeps an app in one profile', async () => {
-    const office = await profileNamed('Oficina')
     await openMenu('Oficina')
     await menuItem('Apps vinculadas…').click()
     const apps = dialog('Apps de «Oficina»')
     await expect(apps).toBeDisplayed()
-    const finder = apps.$('//*[@aria-label="Apps abiertas"]//button[.//span[normalize-space()="Finder"]]')
-    await finder.waitForDisplayed()
-    await finder.click()
-    await until(async () => (await profileNamed('Oficina')).apps.some(a => a.id === FINDER.id), 'Finder was not linked')
-    await expect(apps.$('aria/Quitar Finder')).toBeDisplayed()
+    const running = apps.$(`.//*[@aria-label="Apps abiertas"]//button[.//span[normalize-space()="${APP.name}"]]`)
+    await running.waitForDisplayed()
+    await running.click()
+    await until(async () => (await profileNamed('Oficina')).apps.some(a => a.id === APP.id), 'the app was not linked')
+    expect((await profileNamed('Oficina')).apps).toEqual([APP])
+    await expect(button(`Quitar ${APP.name}`, apps)).toBeDisplayed()
     await shot('profiles-linked-apps')
     await browser.keys('Escape')
     await apps.waitForExist({ reverse: true })
-    await expect(row('Oficina').$(`img[src*="app-icon/${FINDER.id}"]`)).toBeDisplayed()
+    const iconSelector = `img[src$="/app-icon/${APP.id}"]`
+    const icon = row('Oficina').$(iconSelector)
+    await expect(icon).toBeDisplayed()
+    await until(async () => await icon.getProperty('naturalWidth') === 16, 'the linked app icon did not load')
 
     const copy = await profileNamed('Oficina (copia)')
     const refused = await browser.execute(async (profile, app) => {
@@ -97,14 +141,22 @@ describe('the profiles', () => {
         return null
       }
       catch (err) {
-        return String((err as { message?: string }).message ?? err)
+        const { kind, message } = err as IpcError
+        return { kind, message }
       }
-    }, copy.id, FINDER)
-    expect(refused).toContain('Finder')
+    }, copy.id, APP)
+    expect(refused).toEqual({ kind: 'conflict', message: `${APP.name} ya está vinculada a «Oficina».` })
     expect((await profileNamed('Oficina (copia)')).apps).toEqual([])
 
-    await engine('unlink_app', { profile: office.id, app: FINDER.id })
-    await until(async () => (await profileNamed('Oficina')).apps.length === 0, 'Finder was not unlinked')
+    await openMenu('Oficina')
+    await menuItem('Apps vinculadas…').click()
+    const reopened = dialog('Apps de «Oficina»')
+    await button(`Quitar ${APP.name}`, reopened).click()
+    await until(async () => (await profileNamed('Oficina')).apps.length === 0, 'the app was not unlinked')
+    await expect(button(`Quitar ${APP.name}`, reopened)).not.toBeExisting()
+    await browser.keys('Escape')
+    await reopened.waitForExist({ reverse: true })
+    await expect(row('Oficina').$(iconSelector)).not.toBeExisting()
   })
 
   it('reorders the profiles by dragging them', async () => {

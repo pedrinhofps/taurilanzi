@@ -8,7 +8,7 @@ import { openExternal } from '~/lib/external'
 const props = defineProps<{ action: string, id: string, settings?: unknown }>()
 
 const { t } = useI18n()
-const { catalog } = usePlugins()
+const { catalog, catalogError } = usePlugins()
 const { model, snapshot } = useEngine()
 const target = inject(KEY_TARGET, null)
 
@@ -19,7 +19,7 @@ const url = ref<string | null>(null)
 watchEffect(() => {
   const value = catalog.value
   const action = found.value
-  if (!url.value && value && action) {
+  if (!url.value && value && action?.action.inspector_available) {
     const at = {
       key: keyName(model.value, target?.value?.index ?? 0),
       model: model.value?.plugins.ulanzi_model ?? model.value?.name ?? 'D200',
@@ -29,6 +29,30 @@ watchEffect(() => {
     url.value = inspectorUrl(value, action.plugin, action.action, at, props.id, props.settings)
   }
 })
+const attempt = ref(0)
+const loadFailed = ref(false)
+let loadTimer: ReturnType<typeof setTimeout> | undefined
+
+watch([url, attempt], ([address]) => {
+  clearTimeout(loadTimer)
+  loadFailed.value = false
+  if (address) {
+    loadTimer = setTimeout(() => { loadFailed.value = true }, 12_000)
+  }
+}, { immediate: true })
+
+function loaded() {
+  clearTimeout(loadTimer)
+  loadFailed.value = false
+}
+
+function failed() {
+  clearTimeout(loadTimer)
+  loadFailed.value = true
+}
+
+onBeforeUnmount(() => clearTimeout(loadTimer))
+
 const running = computed(() => found.value?.plugin.connected ?? false)
 /** Stream Dock shows these pages as they are, in a column this wide over its own grey. */
 const streamDeck = computed(() => found.value?.plugin.protocol === 'stream_deck')
@@ -36,7 +60,9 @@ const streamDeck = computed(() => found.value?.plugin.protocol === 'stream_deck'
 
 <template>
   <div class="flex flex-col gap-3">
-    <p v-if="!found" class="text-sm text-muted-foreground">
+    <p v-if="catalogError" role="status" class="text-sm text-destructive">{{ catalogError }}</p>
+    <p v-else-if="!catalog" role="status" class="text-sm text-muted-foreground">{{ t('actions.pluginInspector.loading') }}</p>
+    <p v-else-if="!found" class="text-sm text-muted-foreground">
       {{ t('actions.pluginInspector.notInstalled') }}
     </p>
     <template v-else>
@@ -57,8 +83,18 @@ const streamDeck = computed(() => found.value?.plugin.protocol === 'stream_deck'
       <p v-if="!found.action.inspector" class="text-sm text-muted-foreground">
         {{ t('actions.pluginInspector.noSettings') }}
       </p>
+      <p v-else-if="!found.action.inspector_available" role="status" class="text-sm text-destructive">
+        {{ t('actions.pluginInspector.missingFile') }}
+      </p>
+      <div v-if="loadFailed" class="flex items-center gap-2 text-sm text-destructive" role="status">
+        {{ t('actions.pluginInspector.loadFailed') }}
+        <Button variant="outline" size="sm" @click="attempt++">{{ t('actions.pluginInspector.retry') }}</Button>
+      </div>
       <iframe
-        v-else-if="url"
+        v-if="url && found.action.inspector_available"
+        :key="attempt"
+        @load="loaded"
+        @error="failed"
         :src="url"
         :title="t('actions.pluginInspector.settingsOf', { name: found.action.name })"
         class="h-[60vh] rounded-lg"

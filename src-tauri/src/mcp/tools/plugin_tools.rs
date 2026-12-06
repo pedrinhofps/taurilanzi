@@ -188,11 +188,20 @@ impl Assistant {
             Ok(None) => return refused("that slot is empty"),
             Err(err) => return refused(err),
         };
-        let placement = match params.placement.as_deref().map(|id| parse_id(id, "placement")).transpose() {
+        let placement = match params
+            .placement
+            .as_deref()
+            .map(|id| parse_id(id, "placement"))
+            .transpose()
+        {
             Ok(placement) => placement,
             Err(err) => return refused(err),
         };
-        let limit = if placement.is_some() { usize::MAX } else { key.actions.len() };
+        let limit = if placement.is_some() {
+            usize::MAX
+        } else {
+            key.actions.len()
+        };
         let Some((placement, old)) = key.all_actions().take(limit).find_map(|a| match a {
             Action::Plugin { id, settings, .. } if placement.is_none_or(|wanted| *id == wanted) => {
                 Some((*id, settings.clone()))
@@ -297,8 +306,11 @@ impl Assistant {
             Ok(plugins) => plugins.clone(),
             Err(err) => return refused(err),
         };
-        let _ = tokio::task::spawn_blocking(move || plugins.restart(&params.plugin)).await;
-        text("restarted")
+        match tokio::task::spawn_blocking(move || plugins.restart(&params.plugin)).await {
+            Ok(Ok(())) => text("restart requested"),
+            Ok(Err(err)) => refused(err),
+            Err(err) => refused(format!("could not restart the plugin: {err}")),
+        }
     }
 
     #[tool(

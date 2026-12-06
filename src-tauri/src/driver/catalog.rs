@@ -5,7 +5,8 @@ use std::sync::LazyLock;
 use super::model::DeviceModel;
 use super::ulanzi;
 
-static MODELS: LazyLock<Vec<DeviceModel>> = LazyLock::new(|| vec![ulanzi::models::d200(), ulanzi::models::d200x()]);
+static MODELS: LazyLock<Vec<DeviceModel>> =
+    LazyLock::new(|| vec![ulanzi::models::d200(), ulanzi::models::d200x()]);
 
 /// The model every configuration had before the app knew of others.
 pub const FIRST_MODEL: &str = "ulanzi.d200";
@@ -33,7 +34,8 @@ pub fn identity_model(id: &str) -> &str {
 
 pub(super) fn reported_model(default: &'static DeviceModel, label: &str) -> &'static DeviceModel {
     if default.id == FIRST_MODEL
-        && (label.trim().eq_ignore_ascii_case("D200X") || label.trim().eq_ignore_ascii_case("Ulanzi D200X"))
+        && (label.trim().eq_ignore_ascii_case("D200X")
+            || label.trim().eq_ignore_ascii_case("Ulanzi D200X"))
     {
         return model(D200X_MODEL).expect("D200X model");
     }
@@ -58,7 +60,9 @@ mod tests {
                     variant.usb.product_id,
                     variant.usb.interface,
                 );
-                if model.id == "ulanzi.d200" { assert!(usb.insert(at), "{at:?} duplicates default match"); }
+                if model.id == "ulanzi.d200" {
+                    assert!(usb.insert(at), "{at:?} duplicates default match");
+                }
             }
         }
         assert!(model(FIRST_MODEL).is_some());

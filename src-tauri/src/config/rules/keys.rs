@@ -24,7 +24,11 @@ pub fn check_control_key(key: &Key, assets: &impl Assets) -> Result<(), Problem>
     check_key_for_control(key, assets, true)
 }
 
-fn check_key_for_control(key: &Key, assets: &impl Assets, physical_control: bool) -> Result<(), Problem> {
+fn check_key_for_control(
+    key: &Key,
+    assets: &impl Assets,
+    physical_control: bool,
+) -> Result<(), Problem> {
     check_kind(key, physical_control)?;
     check_appearance(&key.appearance, assets).map_err(|problem| problem.within("appearance"))?;
     if let Some(state) = &key.second_state {
@@ -148,7 +152,12 @@ fn check_kind(key: &Key, physical_control: bool) -> Result<(), Problem> {
 
 /// An action that draws the key can only be what an `action` key is: its first action, which a
 /// key saved without a kind finds wherever it is.
-fn check_faces(key: &Key, kind: KeyKind, name: &str, physical_control: bool) -> Result<(), Problem> {
+fn check_faces(
+    key: &Key,
+    kind: KeyKind,
+    name: &str,
+    physical_control: bool,
+) -> Result<(), Problem> {
     let allowed = match (kind, key.kind, &key.second_state) {
         (_, _, Some(_)) => None,
         (KeyKind::Action, Some(_), None) => Some(0),

@@ -68,7 +68,8 @@
     "rawBytes": "send the file as raw bytes",
     "imageTooBig": "images can be up to 10 MB",
     "soundTooBig": "sounds can be up to 30 MB",
-    "unsupportedType": "use a PNG, JPEG, WebP, GIF or SVG image, or an MP3, WAV, M4A, FLAC or OGG sound"
+    "unsupportedType": "use a PNG, JPEG, WebP, GIF or SVG image, or an MP3, WAV, M4A, FLAC or OGG sound",
+    "writeFailed": "Could not store the file. Check permissions and available disk space."
   },
   "actions": {
     "unsupportedUrl": "only http and https URLs can be opened",
@@ -158,7 +159,8 @@
       "notRemovable": "only plugins installed in the app can be removed",
       "otherSystem": "it is a program for another system",
       "protected": "its store encrypted it, and only the Stream Deck can open it",
-      "device": "it drives a device of its own, and the app does not support devices through plugins yet"
+      "device": "it drives a device of its own, and the app does not support devices through plugins yet",
+      "fileAccess": "Could not read the package or write to the plugins folder. Check that the file is accessible and there is free disk space."
     },
     "catalog": {
       "read": "could not read the plugin store: {reason}",
@@ -171,7 +173,8 @@
       "needsPython": "The Python the app comes with is missing: install the app again",
       "needsNode": "The Node the app comes with is missing: install the app again",
       "otherSystem": "This plugin is a program for another system"
-    }
+    },
+    "operationFailed": "The app could not finish the plugin operation. Try again."
   },
   "widgets": {
     "decimalSeparator": ".",
@@ -296,6 +299,7 @@
     "wordClock": {
       "lead": "It's",
       "leadOne": "It's",
+      "leadTo": "It's",
       "minutes": {
         "oClock": "{hour} o'clock",
         "fivePast": "five past {hour}",
@@ -384,6 +388,67 @@
     "missingAppearance": "The key's look is missing or not valid.",
     "preview": "The preview could not be drawn.",
     "starting": "The app is still starting.",
-    "notFound": "Not found."
+    "notFound": "Not found.",
+    "savePermission": "Allow the app to write to its data folder and try again.",
+    "saveUnavailable": "Could not write the settings. Check the app’s data folder and free disk space.",
+    "renderFailed": "Could not create the image for this key. Check its appearance and image file.",
+    "invalidDetails": "Review the configuration and try again.",
+    "action": {
+      "pluginOnce": "Each key can have one plugin action.",
+      "pluginSecondState": "A plugin controls the key’s appearance, so it cannot have two key states.",
+      "twoStatesGestures": "Remove the double press and long press actions before adding a second state.",
+      "buttonInputs": "Buttons only support press and release actions.",
+      "pluginPress": "Put the plugin in the key’s simple press list.",
+      "samePage": "Choose a different destination page.",
+      "randomNested": "A random action cannot navigate or contain another random action or plugin.",
+      "invalidPlugin": "Select a valid plugin action.",
+      "serverKind": "Create another integration for a different server type.",
+      "pluginController": "This plugin does not support this physical control",
+      "pluginEvent": "An event can have one plugin action",
+      "pressPage": "Only the normal press can lead to a page of the canvas",
+      "navigateOnce": "A key can only move the dock once",
+      "openClose": "Choose what opens",
+      "writeText": "Enter the text",
+      "recordShortcut": "Record or choose the shortcut",
+      "wait": "A wait can last one minute at most",
+      "volume": "Volume goes up to 100",
+      "randomEmpty": "Add actions to the random action",
+      "chooseServer": "Choose the server",
+      "url": "The address must start with http:// or https://",
+      "header": "A header has no name or has spaces or symbols",
+      "headerValue": "A header value cannot span several lines",
+      "timeout": "The timeout goes from 1 to 120 seconds",
+      "json": "The body is not valid JSON",
+      "bodyType": "Say what type of text the body is",
+      "fieldName": "Every form field needs a name",
+      "transition": "Choose the transition",
+      "duration": "A transition lasts between 50 ms and 20 s",
+      "sceneCollection": "Choose the scene collection",
+      "obsProfile": "Choose the OBS profile",
+      "scene": "Choose the scene",
+      "sceneSource": "Choose the scene and the source",
+      "sourceFilter": "Choose the source and the filter",
+      "source": "Choose the source",
+      "volumeStep": "A volume step goes from 1 to 30 dB",
+      "entity": "Choose the entity",
+      "step": "The step cannot be zero",
+      "value": "Write the value",
+      "range": "That value is out of range",
+      "option": "Choose the option",
+      "action": "Choose the action",
+      "fields": "The fields of the action go in an object",
+      "phrase": "Write what you say",
+      "event": "Name the event, without spaces",
+      "eventData": "The fields of the action go in an object",
+      "serverName": "Give it a name",
+      "hassAddress": "Write the address of Home Assistant"
+    }
+  },
+  "usb": {
+    "discovery": "USB devices could not be scanned. Restart the app if the problem continues.",
+    "open": "The dock was found but could not be opened. Close other apps using it and check USB access.",
+    "permission": "USB access was denied. Allow the app to use the dock and reconnect it.",
+    "communication": "Communication with the dock was interrupted. Check the USB cable if it does not reconnect.",
+    "identified": "{model} identified. Its physical controls are ready to configure."
   }
 }

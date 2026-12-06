@@ -91,6 +91,7 @@ pub enum Event {
     Connected(DeviceInfo),
     /// Positive model evidence for this connection, from an explicit label or exclusive input.
     ModelIdentified(&'static DeviceModel),
+    UsbProblem(UsbProblem),
     Key {
         index: u8,
         pressed: bool,
@@ -101,6 +102,14 @@ pub enum Event {
         kind: ControlInputKind,
     },
     Disconnected,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum UsbProblem {
+    Discovery,
+    Open,
+    Permission,
+    Communication,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

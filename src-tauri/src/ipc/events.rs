@@ -27,6 +27,12 @@ pub struct PluginToast {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+pub struct DockNotice {
+    pub key: String,
+    pub message: String,
+}
+
 /// The update the window offers, after any change in it; none when there is nothing to offer.
 #[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
 pub struct UpdateOffered(pub Option<UpdateOffer>);
@@ -74,6 +80,9 @@ pub fn forward(app: AppHandle, engine: &EngineHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             let sent = match events.recv().await {
+                Ok(EngineEvent::DockNotice { key, message }) => {
+                    DockNotice { key, message }.emit(&app)
+                }
                 Ok(EngineEvent::State(snapshot)) => StateChanged(snapshot).emit(&app),
                 Ok(EngineEvent::Key {
                     device,

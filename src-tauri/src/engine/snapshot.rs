@@ -92,6 +92,10 @@ pub struct ProfileSummary {
 #[derive(Debug, Clone)]
 pub enum EngineEvent {
     State(Arc<Snapshot>),
+    DockNotice {
+        key: String,
+        message: String,
+    },
     Key {
         device: Uuid,
         index: u8,

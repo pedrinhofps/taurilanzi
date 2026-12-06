@@ -123,7 +123,10 @@ impl DeviceModel {
 
     /// Where a key of this model is in the grid, as plugins name it: `column_row`.
     pub fn key_name(&self, index: u8) -> String {
-        if self.control(index).is_some_and(|control| !matches!(control.kind, ControlKind::Key { .. })) {
+        if self
+            .control(index)
+            .is_some_and(|control| !matches!(control.kind, ControlKind::Key { .. }))
+        {
             // Keep plugin coordinates distinct from the LCD grid and from each other.
             return format!("{}_{}", index % self.columns, index / self.columns);
         }

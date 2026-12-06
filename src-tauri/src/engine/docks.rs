@@ -2,6 +2,7 @@
 //! dock seen for the first time becomes a known dock with a profile of its own.
 
 use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
 
 use log::{info, warn};
 use uuid::Uuid;
@@ -13,7 +14,7 @@ use super::snapshot::EngineEvent;
 use crate::config::{Config, DeviceSettings, KnownDevice, derived_id, dock_id, starter_profile};
 use crate::driver::{
     ConnectionId, ControlInputKind, D200X_MODEL, DeviceInfo, DeviceModel, Dock, DockEvent, Event,
-    identity_model,
+    UsbProblem, identity_model,
 };
 use crate::plugins::PluginDock;
 
@@ -43,6 +44,7 @@ pub(super) struct Docks {
     pub sessions: BTreeMap<Uuid, Session>,
     /// A dock went away since the app started.
     lost: bool,
+    usb_notices: BTreeMap<UsbProblem, Instant>,
 }
 
 impl Docks {
@@ -80,6 +82,7 @@ impl Engine {
                     .insert(connection, (model, dock, simulated));
             }
             Event::Connected(info) => self.connected(connection, info),
+            Event::UsbProblem(problem) => self.report_usb_problem(problem),
             Event::ModelIdentified(model) => self.identify_model(connection, model),
             Event::Key { index, pressed } => {
                 let Some(device) = self.docks.of_connection(connection) else {
@@ -103,19 +106,29 @@ impl Engine {
                 self.on_key(device, index, pressed);
             }
             Event::ControlInput { index, kind } => {
-                let Some(device) = self.docks.of_connection(connection) else { return; };
+                let Some(device) = self.docks.of_connection(connection) else {
+                    return;
+                };
                 self.activity.touch();
                 if self.paused
                     || !self.showing_keys(device)
-                    || self.model_of(device).and_then(|model| model.control(index)).is_none()
+                    || self
+                        .model_of(device)
+                        .and_then(|model| model.control(index))
+                        .is_none()
                 {
                     return;
                 }
                 let page = self.current_page_id(device);
-                let actions = self.key(device, index)
+                let actions = self
+                    .key(device, index)
                     .and_then(|key| control_actions(key, kind))
                     .unwrap_or_default();
-                self.run_input_actions(actions, super::commands::KeySlot { page, index }, Some(kind));
+                self.run_input_actions(
+                    actions,
+                    super::commands::KeySlot { page, index },
+                    Some(kind),
+                );
             }
             Event::Disconnected => {
                 self.docks.attached.remove(&connection);
@@ -169,6 +182,28 @@ impl Engine {
         self.tell_plugins_of_docks();
     }
 
+    fn report_usb_problem(&mut self, problem: UsbProblem) {
+        if self
+            .docks
+            .usb_notices
+            .get(&problem)
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(45))
+        {
+            return;
+        }
+        self.docks.usb_notices.insert(problem, Instant::now());
+        let (key, message) = match problem {
+            UsbProblem::Discovery => ("discovery", tr!("usb.discovery")),
+            UsbProblem::Open => ("open", tr!("usb.open")),
+            UsbProblem::Permission => ("permission", tr!("usb.permission")),
+            UsbProblem::Communication => ("communication", tr!("usb.communication")),
+        };
+        self.emit(EngineEvent::DockNotice {
+            key: key.into(),
+            message: message.into(),
+        });
+    }
+
     fn focus_connected(&mut self) {
         if self.docks.get(self.focus).is_none()
             && let Some(&device) = self.docks.sessions.keys().next()
@@ -188,7 +223,9 @@ impl Engine {
         let Some(session) = self.docks.get_mut(device) else {
             return;
         };
-        if session.model.id == model.id || identity_model(session.model.id) != identity_model(model.id) {
+        if session.model.id == model.id
+            || identity_model(session.model.id) != identity_model(model.id)
+        {
             return;
         }
         session.model = model;
@@ -201,6 +238,10 @@ impl Engine {
         }
         self.tell_plugins_of_docks();
         self.sync_plugins();
+        self.emit(EngineEvent::DockNotice {
+            key: format!("model-{device}"),
+            message: trf!("usb.identified", model = model.name),
+        });
     }
 
     /// Match the serial before choosing the layout. An earlier D200X identification is positive
@@ -221,7 +262,10 @@ impl Engine {
             identity_model(&known.model) == family && self.docks.get(known.id).is_none()
         };
         let same_unit = serial.and_then(|serial| {
-            self.config.devices.iter().filter(free)
+            self.config
+                .devices
+                .iter()
+                .filter(free)
                 .filter(|known| known.serial.as_deref() == Some(serial))
                 // Older builds could save the same serial under both models.
                 .min_by_key(|known| known.model != D200X_MODEL)
@@ -234,14 +278,17 @@ impl Engine {
             if simulated || claimed {
                 return None;
             }
-            self.config.devices.iter().filter(free)
-                .find(|known| known.serial.is_none() && (known.id == crate::config::FIRST_DOCK
-                    || (serial.is_some() && known.model == model.id)))
+            self.config.devices.iter().filter(free).find(|known| {
+                known.serial.is_none()
+                    && (known.id == crate::config::FIRST_DOCK
+                        || (serial.is_some() && known.model == model.id))
+            })
         };
         let (id, mut changed) = if let Some(known) = same_unit.or_else(unclaimed) {
             (known.id, false)
         } else {
-            let id = serial.filter(|_| model.stable_serial)
+            let id = serial
+                .filter(|_| model.stable_serial)
                 .map(|serial| dock_id(model.id, serial))
                 .filter(|id| self.config.device(*id).is_none())
                 .unwrap_or_else(Uuid::new_v4);
@@ -355,7 +402,10 @@ impl Engine {
 }
 
 /// Physical inputs use the existing action lists of their control index, one list per event.
-fn control_actions(key: &crate::config::Key, kind: ControlInputKind) -> Option<Vec<crate::config::Action>> {
+fn control_actions(
+    key: &crate::config::Key,
+    kind: ControlInputKind,
+) -> Option<Vec<crate::config::Action>> {
     match kind {
         ControlInputKind::Press => Some(key.actions.clone()),
         ControlInputKind::Release => Some(key.double_press.clone()),
@@ -375,16 +425,41 @@ mod control_input_tests {
         let action = |url: &str| Action::OpenUrl { url: url.into() };
         let key = Key {
             kind: None,
-            appearance: Appearance { background: Background::Solid { color: Color::BLACK }, layers: vec![] },
+            appearance: Appearance {
+                background: Background::Solid {
+                    color: Color::BLACK,
+                },
+                layers: vec![],
+            },
             actions: vec![action("press")],
             double_press: vec![action("release")],
             long_press: vec![action("left")],
-            second_state: Some(KeyState { appearance: Appearance { background: Background::Solid { color: Color::BLACK }, layers: vec![] }, actions: vec![action("right")] }),
+            second_state: Some(KeyState {
+                appearance: Appearance {
+                    background: Background::Solid {
+                        color: Color::BLACK,
+                    },
+                    layers: vec![],
+                },
+                actions: vec![action("right")],
+            }),
         };
-        assert_eq!(control_actions(&key, ControlInputKind::Press), Some(vec![action("press")]));
-        assert_eq!(control_actions(&key, ControlInputKind::Release), Some(vec![action("release")]));
-        assert_eq!(control_actions(&key, ControlInputKind::TurnLeft), Some(vec![action("left")]));
-        assert_eq!(control_actions(&key, ControlInputKind::TurnRight), Some(vec![action("right")]));
+        assert_eq!(
+            control_actions(&key, ControlInputKind::Press),
+            Some(vec![action("press")])
+        );
+        assert_eq!(
+            control_actions(&key, ControlInputKind::Release),
+            Some(vec![action("release")])
+        );
+        assert_eq!(
+            control_actions(&key, ControlInputKind::TurnLeft),
+            Some(vec![action("left")])
+        );
+        assert_eq!(
+            control_actions(&key, ControlInputKind::TurnRight),
+            Some(vec![action("right")])
+        );
     }
 }
 
@@ -484,18 +559,24 @@ mod tests {
         fn model_upgrade_keeps_the_device_profiles_and_plugin_instances_on_reconnect() {
             let mut existing = profile("Desk", FIRST_DOCK);
             let placement = Uuid::new_v4();
-            existing.pages[0].keys.insert(0, key(vec![Action::Plugin {
-                action: "com.example.plugin.action".into(),
-                id: placement,
-                settings: serde_json::json!({ "level": 5 }),
-                resources: serde_json::json!({ "sound": "a.mp3" }),
-            }]));
+            existing.pages[0].keys.insert(
+                0,
+                key(vec![Action::Plugin {
+                    action: "com.example.plugin.action".into(),
+                    id: placement,
+                    settings: serde_json::json!({ "level": 5 }),
+                    resources: serde_json::json!({ "sound": "a.mp3" }),
+                }]),
+            );
             let mut setup = engine(Vec::new(), vec![existing.clone()]);
             let id = setup.plug("SN-X", false);
             assert_eq!(id, FIRST_DOCK);
             let connection = setup.engine.docks.get(id).unwrap().connection;
             let x = crate::driver::model(D200X_MODEL).unwrap();
-            setup.engine.on_dock(DockEvent { connection, event: Event::ModelIdentified(x) });
+            setup.engine.on_dock(DockEvent {
+                connection,
+                event: Event::ModelIdentified(x),
+            });
             assert_eq!(setup.engine.model_of(id).unwrap().id, D200X_MODEL);
             assert_eq!(setup.engine.config.devices.len(), 1);
             assert_eq!(setup.engine.config.device(id).unwrap().settings, SETTINGS);
@@ -507,7 +588,10 @@ mod tests {
             assert_eq!(setup.plug("SN-X", false), id);
             assert_eq!(setup.engine.model_of(id).unwrap().id, D200X_MODEL);
             assert_eq!(setup.engine.config.devices.len(), 1);
-            assert_eq!(setup.engine.docks.get(id).unwrap().info.model, "Ulanzi D200");
+            assert_eq!(
+                setup.engine.docks.get(id).unwrap().info.model,
+                "Ulanzi D200"
+            );
         }
 
         #[test]
@@ -522,7 +606,10 @@ mod tests {
             let [attached, connected] = crate::driver::plugged(d200, "SN-X", false);
             let connection = attached.connection;
             setup.engine.on_dock(attached);
-            setup.engine.on_dock(DockEvent { connection, event: Event::ModelIdentified(x) });
+            setup.engine.on_dock(DockEvent {
+                connection,
+                event: Event::ModelIdentified(x),
+            });
             setup.engine.on_dock(connected);
             assert_eq!(setup.engine.docks.ids(), [FIRST_DOCK]);
             assert_eq!(setup.engine.config.devices.len(), 1);
@@ -557,7 +644,10 @@ mod tests {
             let second = setup.plug("SN-B", false);
             assert_ne!(first, second);
             assert_eq!(setup.engine.docks.ids().len(), 2);
-            assert_eq!(setup.engine.model_of(first).unwrap().id, setup.engine.model_of(second).unwrap().id);
+            assert_eq!(
+                setup.engine.model_of(first).unwrap().id,
+                setup.engine.model_of(second).unwrap().id
+            );
             assert_eq!(setup.engine.focused(), first);
             setup.unplug(first);
             assert_eq!(setup.engine.focused(), second);

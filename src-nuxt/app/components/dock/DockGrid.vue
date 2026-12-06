@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { hasScreen, keyAspect, physicalPlacement, placement } from '~/lib/dock'
+import { hasScreen, keyAspect, placement } from '~/lib/dock'
 
 const props = defineProps<{ page: string, selected?: number | null, compact?: boolean }>()
 const emit = defineEmits<{ select: [index: number] }>()
@@ -52,14 +52,13 @@ function unsupported(index: number) {
           <slot name="key" :index="control.index" />
         </DockKey>
       </div>
-      <div v-if="physicalControls.length" class="relative mt-2 h-16 rounded-xl border border-white/10 bg-gradient-to-b from-neutral-800 to-neutral-950 sm:h-24" data-dock-controls>
+      <div v-if="physicalControls.length" class="mt-2 grid grid-cols-5 items-center gap-[2%] rounded-xl border border-white/10 bg-linear-to-b from-neutral-800 to-neutral-950 px-[6%] py-[1.5%] shadow-[inset_0_1px_2px_#ffffff0d,0_3px_7px_#0006]" data-dock-controls>
         <DockKey
           v-for="control in physicalControls"
           :key="control.index"
           :page="props.page"
           :index="control.index"
           :aspect="1"
-          :style="physicalPlacement(control.index)"
           :image-url="null"
           :configured="configured(control.index)"
           :unsupported="unsupported(control.index)"

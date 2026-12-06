@@ -1,0 +1,454 @@
+{
+  "menu": {
+    "app": {
+      "about": "Sobre {name}",
+      "services": "Serviços",
+      "hide": "Ocultar {name}",
+      "hideOthers": "Ocultar outros",
+      "showAll": "Mostrar todos",
+      "quit": "Encerrar {name}"
+    },
+    "edit": {
+      "title": "Editar",
+      "undo": "Desfazer",
+      "redo": "Refazer",
+      "cut": "Recortar",
+      "copy": "Copiar",
+      "paste": "Colar",
+      "selectAll": "Selecionar tudo"
+    },
+    "window": {
+      "title": "Janela",
+      "minimize": "Minimizar",
+      "close": "Fechar janela"
+    }
+  },
+  "tray": {
+    "moveToApplications": "Mova o aplicativo para Aplicativos para que ele inicie automaticamente",
+    "open": "Abrir {name}",
+    "profile": "Perfil",
+    "chosenBy": "{profile} (por {app})",
+    "brightness": "Brilho",
+    "brightnessNow": "Agora: {percent}%",
+    "pause": "Pausar dispositivo",
+    "quit": "Encerrar",
+    "status": {
+      "starting": "Iniciando…",
+      "paused": "Dispositivo pausado",
+      "connected": "{model} conectado",
+      "disconnected": "Dispositivo desconectado"
+    },
+    "updates": {
+      "onlyInstalled": "Atualizações disponíveis apenas no aplicativo instalado",
+      "check": "Buscar atualizações…",
+      "checking": "Buscando atualizações…",
+      "upToDate": "Em dia. Buscar novamente…",
+      "notConfigured": "Nenhum servidor de atualizações",
+      "downloading": "Baixando a versão {version}…",
+      "ready": "Instalar a versão {version} e reiniciar",
+      "installing": "Instalando…",
+      "failed": "A atualização falhou. Tentar novamente…"
+    }
+  },
+  "defaults": {
+    "homePage": "Home",
+    "profile": "Padrão",
+    "back": "Voltar"
+  },
+  "profiles": {
+    "homePage": "Home",
+    "copy": "{name} (cópia)",
+    "numbered": "Perfil {number}"
+  },
+  "pages": {
+    "numbered": "Página {number}",
+    "copy": "{name} (cópia)"
+  },
+  "assets": {
+    "rawBytes": "envie o arquivo em formato binário",
+    "imageTooBig": "as imagens podem ter até 10 MB",
+    "soundTooBig": "os sons podem ter até 30 MB",
+    "unsupportedType": "use uma imagem PNG, JPEG, WebP, GIF ou SVG, ou um som MP3, WAV, M4A, FLAC ou OGG",
+    "writeFailed": "Não foi possível salvar o arquivo. Confira as permissões e o espaço livre em disco."
+  },
+  "actions": {
+    "unsupportedUrl": "só é possível abrir URLs HTTP e HTTPS",
+    "notFound": "{path} não existe",
+    "notAnApp": "{path} não é um aplicativo",
+    "unknownKey": "tecla desconhecida {key}",
+    "noAccessibility": "o aplicativo precisa de permissão de Acessibilidade para controlar o teclado",
+    "noKeyboardPermission": "conceda permissão para usar o teclado virtual nas configurações da ação",
+    "launch": "não foi possível iniciar: {reason}",
+    "sound": "não foi possível reproduzir o som: {reason}",
+    "http": "a requisição falhou: {reason}",
+    "httpStatus": "o servidor respondeu com o status {status}",
+    "clipboard": "não foi possível usar a área de transferência: {reason}",
+    "keysRefused": "o Windows bloqueou o envio de teclas. Confira se a tela está bloqueada ou se há um aplicativo com privilégios de administrador em primeiro plano",
+    "noBrightness": "nenhuma tela permite ajustar o brilho pelo computador",
+    "unsupported": "ainda indisponível neste sistema",
+    "noServer": "o servidor da ação foi removido das integrações"
+  },
+  "obs": {
+    "notConnected": "OBS desconectado",
+    "timeout": "o OBS não respondeu a tempo",
+    "lost": "a conexão com o OBS foi perdida",
+    "rejected": "o OBS não conseguiu executar a ação: {message}",
+    "protocol": "resposta inesperada do OBS: {details}",
+    "secrets": "não foi possível guardar a senha: {reason}",
+    "stopped": "o cliente do OBS está parado"
+  },
+  "hass": {
+    "notConnected": "Home Assistant desconectado",
+    "timeout": "o Home Assistant não respondeu a tempo",
+    "lost": "a conexão com o Home Assistant foi perdida",
+    "rejected": "o Home Assistant não conseguiu executar a ação: {message}",
+    "protocol": "resposta inesperada do Home Assistant: {details}",
+    "unknownEntity": "a entidade {entity} não existe no Home Assistant",
+    "unsupported": "esta ação é incompatível com {entity}",
+    "secrets": "não foi possível salvar: {reason}",
+    "stopped": "o cliente do Home Assistant está parado",
+    "states": {
+      "unavailable": "Indisponível",
+      "unknown": "Desconhecido"
+    },
+    "widgets": {
+      "offline": "Desconectado",
+      "missing": "Não encontrado",
+      "templateError": "Erro no modelo",
+      "dayTime": "{day}, {time}",
+      "yes": "Sim",
+      "no": "Não",
+      "today": "Hoje"
+    },
+    "time": {
+      "now": "agora",
+      "minutesAgo": "há {amount} min",
+      "inMinutes": "em {amount} min",
+      "hoursAgo": "há {amount} h",
+      "inHours": "em {amount} h",
+      "daysAgo": "há {amount} d",
+      "inDays": "em {amount} d"
+    },
+    "tiles": {
+      "lastRun": "Último: {when}",
+      "activate": "Ativar",
+      "press": "Pressionar",
+      "oscillating": "Oscilando",
+      "target": "→ {value}",
+      "humidity": "Umidade {value}",
+      "tilt": "Inclinação {value}",
+      "battery": "Bateria {value}",
+      "volume": "Volume {value}",
+      "sets": "Põe-se às {time}",
+      "rises": "Nasce às {time}",
+      "option": "{index} de {count}",
+      "installed": "Sua versão é {version}",
+      "pending": "a fazer",
+      "people": "pessoas"
+    }
+  },
+  "plugins": {
+    "notStarted": "não foi possível iniciar os plugins",
+    "notInstalled": "esse plugin não está instalado",
+    "install": {
+      "notAPlugin": "o pacote precisa de uma pasta .ulanziPlugin ou .sdPlugin com manifest.json",
+      "unsafePaths": "o ZIP contém caminhos que saem da pasta do plugin",
+      "badManifest": "não foi possível ler o manifesto: {reason}",
+      "damagedZip": "o ZIP está corrompido: {reason}",
+      "invalidId": "o ID {id} não é válido",
+      "notRemovable": "só é possível remover plugins instalados no aplicativo",
+      "otherSystem": "é um programa para outro sistema",
+      "protected": "a loja criptografou o pacote e somente o Stream Deck consegue abri-lo",
+      "device": "este plugin controla um dispositivo próprio. O aplicativo só reconhece dispositivos com suporte nativo",
+      "fileAccess": "Não foi possível ler o pacote ou gravar na pasta de plugins. Confira o acesso ao arquivo e o espaço livre."
+    },
+    "catalog": {
+      "read": "não foi possível carregar a loja de plugins: {reason}",
+      "unknown": "esse plugin não está na loja",
+      "host": "não é possível baixar esse plugin de {host}",
+      "download": "não foi possível baixar o plugin: {reason}",
+      "noPackage": "o autor ainda não publicou um pacote para instalar"
+    },
+    "launcher": {
+      "needsPython": "O Python que acompanha o aplicativo não foi encontrado. Reinstale o aplicativo",
+      "needsNode": "O Node que acompanha o aplicativo não foi encontrado. Reinstale o aplicativo",
+      "otherSystem": "Este plugin é um programa para outro sistema"
+    },
+    "operationFailed": "Não foi possível concluir a operação do plugin. Tente novamente."
+  },
+  "widgets": {
+    "decimalSeparator": ",",
+    "reading": "Carregando…",
+    "weekdays": {
+      "monday": "segunda-feira",
+      "tuesday": "terça-feira",
+      "wednesday": "quarta-feira",
+      "thursday": "quinta-feira",
+      "friday": "sexta-feira",
+      "saturday": "sábado",
+      "sunday": "domingo"
+    },
+    "months": {
+      "january": "janeiro",
+      "february": "fevereiro",
+      "march": "março",
+      "april": "abril",
+      "may": "maio",
+      "june": "junho",
+      "july": "julho",
+      "august": "agosto",
+      "september": "setembro",
+      "october": "outubro",
+      "november": "novembro",
+      "december": "dezembro"
+    },
+    "date": {
+      "dayMonth": "{day} de {month}",
+      "withYear": "{date} de {year}"
+    },
+    "calendar": {
+      "initials": {
+        "monday": "S",
+        "tuesday": "T",
+        "wednesday": "Q",
+        "thursday": "Q",
+        "friday": "S",
+        "saturday": "S",
+        "sunday": "D"
+      }
+    },
+    "countdown": {
+      "oneDay": "1 dia",
+      "days": "{days} dias",
+      "done": "Concluído!",
+      "noDate": "Sem data"
+    },
+    "timer": {
+      "done": "O tempo acabou!",
+      "pressToStart": "Pressione para iniciar",
+      "paused": "Pausado"
+    },
+    "stopwatch": {
+      "pressToStart": "Pressione para iniciar",
+      "paused": "Pausado"
+    },
+    "worldClocks": {
+      "addCity": "Adicionar uma cidade",
+      "tomorrow": "amanhã",
+      "yesterday": "ontem"
+    },
+    "systemMonitor": {
+      "disk": "Disco"
+    },
+    "network": {
+      "down": "RECEPÇÃO",
+      "up": "ENVIO"
+    },
+    "battery": {
+      "none": "Sem bateria",
+      "chargingFullIn": "Carregando · completa em {time}",
+      "charging": "Carregando",
+      "charged": "Carregada",
+      "pluggedIn": "Na tomada",
+      "timeLeft": "{time} restantes",
+      "onBattery": "Na bateria"
+    },
+    "nowPlaying": {
+      "nothing": "Nada em reprodução"
+    },
+    "temperatures": {
+      "noSensors": "Sem sensores",
+      "disk": "Disco",
+      "battery": "Bateria"
+    },
+    "latency": {
+      "noRouter": "Sem roteador",
+      "invalidHost": "{host} não é um endereço válido",
+      "noReply": "Sem resposta"
+    },
+    "volume": {
+      "speakers": "Alto-falantes",
+      "muted": "Silenciado",
+      "mic": "Microfone"
+    },
+    "moon": {
+      "phases": {
+        "new": "Lua nova",
+        "waxingCrescent": "Lua crescente",
+        "firstQuarter": "Quarto crescente",
+        "waxingGibbous": "Gibosa crescente",
+        "full": "Lua cheia",
+        "waningGibbous": "Gibosa minguante",
+        "lastQuarter": "Quarto minguante",
+        "waningCrescent": "Lua minguante"
+      },
+      "next": {
+        "full": "cheia",
+        "new": "nova"
+      },
+      "today": "hoje",
+      "tomorrow": "amanhã",
+      "inDays": "em {days} dias"
+    },
+    "progress": {
+      "day": "Dia",
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano"
+    },
+    "wordClock": {
+      "lead": "São",
+      "leadOne": "É",
+      "leadTo": "Faltam",
+      "minutes": {
+        "oClock": "{hour} em ponto",
+        "fivePast": "{hour} e cinco",
+        "tenPast": "{hour} e dez",
+        "quarterPast": "{hour} e quinze",
+        "twentyPast": "{hour} e vinte",
+        "twentyFivePast": "{hour} e vinte e cinco",
+        "halfPast": "{hour} e meia",
+        "twentyFiveTo": "vinte e cinco para {hour}",
+        "twentyTo": "vinte para {hour}",
+        "quarterTo": "quinze para {hour}",
+        "tenTo": "dez para {hour}",
+        "fiveTo": "cinco para {hour}"
+      },
+      "hours": {
+        "one": "uma",
+        "two": "duas",
+        "three": "três",
+        "four": "quatro",
+        "five": "cinco",
+        "six": "seis",
+        "seven": "sete",
+        "eight": "oito",
+        "nine": "nove",
+        "ten": "dez",
+        "eleven": "onze",
+        "twelve": "doze"
+      }
+    },
+    "phrases": {
+      "empty": "Escreva suas frases"
+    }
+  },
+  "integrations": {
+    "missing": "Esse servidor não está mais nas integrações"
+  },
+  "cloud": {
+    "unnamedComputer": "Computador sem nome",
+    "problems": {
+      "newer": "A nuvem tem perfis salvos por uma versão mais recente do aplicativo. Atualize-o para receber esses perfis.",
+      "signedOut": "Este computador foi desconectado da nuvem pela web. Conecte-o novamente para sincronizar.",
+      "offline": "Não foi possível acessar a nuvem. O aplicativo tentará novamente em alguns minutos.",
+      "failed": "A última sincronização falhou: {error}",
+      "full": "O espaço na nuvem está cheio. Os perfis atuais não cabem mesmo após excluir versões antigas. Remova imagens ou perfis que você não usa para continuar sincronizando."
+    },
+    "browser": {
+      "doneTitle": "Computador conectado",
+      "done": "Você pode fechar esta aba e voltar ao {name}.",
+      "deniedTitle": "Desconectado",
+      "denied": "Volte ao {name} para tentar novamente."
+    },
+    "errors": {
+      "busy": "Este computador já está conectando.",
+      "cancelled": "Conexão cancelada.",
+      "denied": "A conta não autorizou este computador.",
+      "timedOut": "O navegador não concluiu a conexão a tempo. Tente novamente.",
+      "offline": "Não foi possível acessar a nuvem.",
+      "failed": "Não foi possível acessar a nuvem: {error}"
+    }
+  },
+  "mcp": {
+    "portTaken": "Outro programa está usando a porta {port}. Feche-o ou reinicie o aplicativo.",
+    "failed": "Não foi possível iniciar o servidor MCP: {error}"
+  },
+  "errors": {
+    "invalidKey": "O dispositivo não tem a tecla {key}.",
+    "noActiveProfile": "Nenhum perfil está ativo.",
+    "unknownDevice": "Esse dispositivo não existe mais.",
+    "otherDevice": "Cada tecla só pode ser movida dentro do mesmo dispositivo.",
+    "deviceConnected": "Desconecte o dispositivo antes de esquecê-lo.",
+    "lastDevice": "O aplicativo precisa manter pelo menos um dispositivo cadastrado.",
+    "unknownProfile": "Esse perfil não existe mais.",
+    "unknownPage": "Essa página não existe mais no perfil.",
+    "deleteHome": "A página inicial não pode ser excluída.",
+    "invalid": "A alteração não é válida: {reason}",
+    "save": "Não foi possível salvar as configurações: {reason}",
+    "render": "Não foi possível desenhar a tecla: {reason}",
+    "engineStopped": "O serviço do aplicativo está parado. Reinicie o aplicativo.",
+    "lastProfile": "Este é o único perfil do dispositivo e precisa ser mantido.",
+    "onlyProfile": "Este é o único perfil do dispositivo conectado. Copie-o para preservar o original.",
+    "appAlreadyLinked": "{app} já está vinculado a “{profile}”.",
+    "unknownApp": "O item escolhido não é um aplicativo.",
+    "idTaken": "Uma página ou um perfil já usa esse ID.",
+    "unknownPlacement": "Nenhuma tecla tem mais essa ação de plugin.",
+    "change": "Alteração {at}: {reason}",
+    "missingAppearance": "Falta a aparência da tecla ou ela é inválida.",
+    "preview": "Não foi possível desenhar a prévia.",
+    "starting": "O aplicativo ainda está iniciando.",
+    "notFound": "Não encontrado.",
+    "savePermission": "Permita que o aplicativo grave na pasta de dados e tente novamente.",
+    "saveUnavailable": "Não foi possível gravar as configurações. Confira a pasta de dados do aplicativo e o espaço livre em disco.",
+    "renderFailed": "Não foi possível criar a imagem desta tecla. Confira a aparência e o arquivo de imagem.",
+    "invalidDetails": "Revise a configuração e tente novamente.",
+    "action": {
+      "pluginOnce": "Cada tecla pode ter uma ação de plugin.",
+      "pluginSecondState": "O plugin controla a aparência da tecla, então ela não pode ter dois estados.",
+      "twoStatesGestures": "Remova as ações de toque duplo e longo antes de adicionar um segundo estado.",
+      "buttonInputs": "Botões aceitam apenas ações de pressionar e soltar.",
+      "pluginPress": "Coloque o plugin na lista de toque simples da tecla.",
+      "samePage": "Escolha outra página de destino.",
+      "randomNested": "Uma ação aleatória não pode navegar nem conter outra ação aleatória ou um plugin.",
+      "invalidPlugin": "Selecione uma ação de plugin válida.",
+      "serverKind": "Crie outra integração para um tipo de servidor diferente.",
+      "pluginController": "Este plugin não é compatível com este controle físico",
+      "pluginEvent": "Cada evento aceita uma ação de plugin",
+      "pressPage": "Apenas o toque simples pode levar a uma página da área de edição",
+      "navigateOnce": "Uma tecla só pode mudar a página ou o perfil uma vez",
+      "openClose": "Escolha o que abrir",
+      "writeText": "Digite o texto",
+      "recordShortcut": "Grave ou escolha o atalho",
+      "wait": "A espera pode durar até um minuto",
+      "volume": "O volume vai até 100",
+      "randomEmpty": "Adicione opções à ação aleatória",
+      "chooseServer": "Escolha o servidor",
+      "url": "O endereço deve começar com http:// ou https://",
+      "header": "Um cabeçalho está sem nome ou tem espaços ou símbolos no nome",
+      "headerValue": "O valor de um cabeçalho deve ficar em uma única linha",
+      "timeout": "O tempo limite vai de 1 a 120 segundos",
+      "json": "O corpo não contém JSON válido",
+      "bodyType": "Informe o tipo de texto do corpo",
+      "fieldName": "Todos os campos do formulário precisam de um nome",
+      "transition": "Escolha a transição",
+      "duration": "Uma transição dura de 50 ms a 20 s",
+      "sceneCollection": "Escolha a coleção de cenas",
+      "obsProfile": "Escolha o perfil do OBS",
+      "scene": "Escolha a cena",
+      "sceneSource": "Escolha a cena e a fonte",
+      "sourceFilter": "Escolha a fonte e o filtro",
+      "source": "Escolha a fonte",
+      "volumeStep": "Um passo de volume vai de 1 a 30 dB",
+      "entity": "Escolha a entidade",
+      "step": "O incremento não pode ser zero",
+      "value": "Digite o valor",
+      "range": "O valor está fora do intervalo",
+      "option": "Escolha a opção",
+      "action": "Escolha a ação",
+      "fields": "Os campos da ação precisam estar em um objeto",
+      "phrase": "Digite o que quer dizer",
+      "event": "Dê um nome ao evento, sem espaços",
+      "eventData": "Os campos da ação precisam estar em um objeto",
+      "serverName": "Dê um nome",
+      "hassAddress": "Digite o endereço do Home Assistant"
+    }
+  },
+  "usb": {
+    "discovery": "Não foi possível buscar dispositivos USB. Reinicie o aplicativo se o problema persistir.",
+    "open": "O dispositivo foi encontrado, mas não abriu. Feche outros aplicativos que o usam e confira a permissão de acesso USB.",
+    "permission": "O acesso USB foi negado. Autorize o aplicativo a usar o dispositivo e reconecte-o.",
+    "communication": "A comunicação com o dispositivo foi interrompida. Confira o cabo USB se ele não reconectar.",
+    "identified": "{model} identificado. Os controles físicos já podem ser configurados."
+  }
+}

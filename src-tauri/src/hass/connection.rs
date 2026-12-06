@@ -407,6 +407,7 @@ impl Worker {
         match self.wants.language.unwrap_or_else(crate::i18n::current) {
             Language::Es => "es",
             Language::En => "en",
+            Language::PtBr => "pt-BR",
         }
     }
 

@@ -37,17 +37,33 @@ describe('plugins on D200X physical events', () => {
     await browser.waitUntil(async () => (await engine<PluginCatalog>('plugin_catalog')).plugins
       .some(plugin => plugin.id === PLUGIN && plugin.connected))
 
+    const home = homePage(snapshot)
+    const control = (index: number) => $(`[data-page="${home.id}"][data-index="${index}"]`)
+    const face = control(17).$('[data-control-face="encoder"]')
+    const size = await face.getSize()
+    expect(Math.abs(size.width - size.height)).toBeLessThanOrEqual(1)
+    await expect(face.$('[data-control-marker]')).toBeExisting()
+
     await selectControl(17)
+    await expect(control(17).$('button')).toHaveAttribute('aria-pressed', 'true')
+    const editedSize = await face.getSize()
+    expect(Math.abs(editedSize.width - editedSize.height)).toBeLessThanOrEqual(1)
     await add('press', 'dial')
     await add('release', 'count')
     await add('left', 'dial')
     await add('right', 'dial')
+    await expect(control(17).$('[data-control-configured]')).toBeDisplayed()
     const encoder = homePage(await state()).keys[17]!
     expect(encoder.actions[0]).toMatchObject({ type: 'plugin', action: `${PLUGIN}.dial` })
     expect(encoder.double_press[0]).toMatchObject({ type: 'plugin', action: `${PLUGIN}.count` })
     expect(encoder.long_press[0]).toMatchObject({ type: 'plugin', action: `${PLUGIN}.dial` })
     expect(encoder.second_state?.actions[0]).toMatchObject({ type: 'plugin', action: `${PLUGIN}.dial` })
 
+    const buttonFace = control(15).$('[data-control-face="button"]')
+    const buttonSize = await buttonFace.getSize()
+    expect(Math.abs(buttonSize.width - buttonSize.height)).toBeLessThanOrEqual(1)
+    expect(buttonSize.width).toBeLessThan(size.width)
+    await expect(buttonFace.$('[data-control-marker]')).not.toBeExisting()
     await selectControl(15)
     await add('release', 'count')
     expect(homePage(await state()).keys[15]?.double_press[0])

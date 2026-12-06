@@ -39,5 +39,8 @@ pub async fn put_asset(
     } else {
         return Err(invalid(tr!("assets.unsupportedType")));
     };
-    stored.map_err(|err| IpcError::new(ErrorKind::Failed, err.to_string()))
+    stored.map_err(|err| {
+        log::warn!("could not store an uploaded asset: {err}");
+        IpcError::new(ErrorKind::Failed, tr!("assets.writeFailed"))
+    })
 }

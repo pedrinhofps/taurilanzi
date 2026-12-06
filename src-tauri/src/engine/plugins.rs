@@ -102,7 +102,7 @@ pub struct PluginKeys {
     visuals: HashMap<String, Visual>,
     /// Settings a plugin saved for a key the editor has not saved yet: its inspector opens as the
     /// action is added, before the key reaches the engine.
-    pending: HashMap<String, Value>,
+    pending: HashMap<String, (Instant, Value)>,
     /// Images of the manifests, read once.
     images: Mutex<HashMap<std::path::PathBuf, ImageData>>,
     /// Since when settings a plugin saved wait to be written.
@@ -139,7 +139,12 @@ pub fn plugin_action(key: &Key) -> Option<(&str, Uuid, &Value)> {
 
 fn plugin_binding(action: &Action) -> Option<(&str, Uuid, &Value)> {
     match action {
-        Action::Plugin { action, id, settings, .. } => Some((action, *id, settings)),
+        Action::Plugin {
+            action,
+            id,
+            settings,
+            ..
+        } => Some((action, *id, settings)),
         _ => None,
     }
 }
@@ -162,7 +167,11 @@ pub(super) fn physical_plugin_events(
             ControlInputKind::Press => "dialdown",
             ControlInputKind::Release => "dialup",
             ControlInputKind::TurnLeft | ControlInputKind::TurnRight => {
-                let direction = if input == ControlInputKind::TurnLeft { "left" } else { "right" };
+                let direction = if input == ControlInputKind::TurnLeft {
+                    "left"
+                } else {
+                    "right"
+                };
                 fields["rotateEvent"] = direction.into();
                 "dialrotate"
             }
@@ -203,16 +212,27 @@ impl Engine {
         };
         let dock = KeyDock {
             model: model.plugins.ulanzi_model.unwrap_or(model.name).to_owned(),
-            controller: self.plugin_controller(action, model, index).unwrap_or("Keypad"),
+            controller: self
+                .plugin_controller(action, model, index)
+                .unwrap_or("Keypad"),
             width: size.map_or(DESIGN_KEY as u32, |s| s.width),
             height: size.map_or(DESIGN_KEY as u32, |s| s.height),
         };
         (instance, dock)
     }
 
-    fn plugin_controller(&self, action: &str, model: &DeviceModel, index: u8) -> Option<&'static str> {
+    fn plugin_controller(
+        &self,
+        action: &str,
+        model: &DeviceModel,
+        index: u8,
+    ) -> Option<&'static str> {
         let kind = model.control(index)?.kind;
-        let registry = self.plugin_keys.registry.read().unwrap_or_else(PoisonError::into_inner);
+        let registry = self
+            .plugin_keys
+            .registry
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
         match registry.action(action) {
             Some((plugin, manifest)) if runs_on(manifest, model) => {
                 action_controller(manifest, plugin.protocol, kind)
@@ -228,7 +248,8 @@ impl Engine {
     }
 
     fn has_plugin_control(&self, page: Uuid, index: u8) -> bool {
-        self.config.device_of_page(page)
+        self.config
+            .device_of_page(page)
             .and_then(|device| self.model_of(device))
             .is_none_or(|model| model.control(index).is_some())
     }
@@ -338,6 +359,9 @@ impl Engine {
                 self.plugin_resources(&now.actionid),
             );
         }
+        self.plugin_keys
+            .pending
+            .retain(|id, _| !all.contains_key(id));
         self.plugin_keys.known = all;
         self.plugin_keys.visible = visible;
         self.tell_titles(&host);
@@ -566,7 +590,12 @@ impl Engine {
                 let settings = placed
                     .as_ref()
                     .map(|(_, settings, _)| settings.clone())
-                    .or_else(|| self.plugin_keys.pending.get(&instance.actionid).cloned())
+                    .or_else(|| {
+                        self.plugin_keys
+                            .pending
+                            .get(&instance.actionid)
+                            .map(|(_, settings)| settings.clone())
+                    })
                     .or(opened_with)
                     .unwrap_or_default();
                 let dock =
@@ -637,7 +666,19 @@ impl Engine {
                     return;
                 }
                 let Some((instance, _, _)) = self.plugin_instance(&actionid) else {
-                    self.plugin_keys.pending.insert(actionid, settings);
+                    // A dismissed inspector may never commit; keep the staging cache bounded.
+                    let pending = &mut self.plugin_keys.pending;
+                    if pending.len() >= 256
+                        && !pending.contains_key(&actionid)
+                        && let Some(oldest) = pending
+                            .iter()
+                            .min_by_key(|(_, (at, _))| *at)
+                            .map(|(id, _)| id.clone())
+                    {
+                        pending.remove(&oldest);
+                        warn!("evicted the oldest pending plugin placement");
+                    }
+                    pending.insert(actionid, (Instant::now(), settings));
                     return;
                 };
                 self.store_plugin_settings(&actionid, settings.clone());
@@ -682,6 +723,17 @@ impl Engine {
     }
 
     fn plugin_visual(&mut self, actionid: &str, change: VisualChange) {
+        let Some(slot) = self.plugin_slot(actionid) else {
+            return;
+        };
+        if !self
+            .config
+            .device_of_page(slot.page)
+            .and_then(|device| self.model_of(device))
+            .is_some_and(|model| model.image_size(slot.index).is_some())
+        {
+            return;
+        }
         let states = self
             .plugin_instance(actionid)
             .and_then(|(instance, _, _)| {
@@ -745,20 +797,6 @@ impl Engine {
                 visual.state = Some(state);
                 visual.image = None;
             }
-        }
-        if let Some(slot) = self.plugin_slot(actionid) {
-            self.redraw_plugin_key(slot);
-        }
-    }
-
-    fn redraw_plugin_key(&mut self, slot: KeySlot) {
-        let has_lcd = self
-            .config
-            .device_of_page(slot.page)
-            .and_then(|device| self.model_of(device))
-            .is_some_and(|model| model.image_size(slot.index).is_some());
-        if !has_lcd {
-            return;
         }
         self.emit(EngineEvent::KeyImage {
             page: slot.page,
@@ -899,7 +937,8 @@ impl Engine {
             .flat_map(|p| &p.pages)
             .find_map(|page| {
                 page.keys.iter().find_map(|(&index, key)| {
-                    let (action, id, settings) = plugin_bindings(key).find(|(_, id, _)| id.to_string() == actionid)?;
+                    let (action, id, settings) =
+                        plugin_bindings(key).find(|(_, id, _)| id.to_string() == actionid)?;
                     let (instance, dock) = self.placement(action, page.id, index, id);
                     Some((instance, settings_object(settings), dock))
                 })
@@ -919,11 +958,16 @@ impl Engine {
             .model_of(device)
             .or_else(|| crate::driver::model(FIRST_MODEL))
             .expect("the first model is in the catalog");
-        let control = model.controls.iter().find(|c| model.key_name(c.index) == instance.key);
+        let control = model
+            .controls
+            .iter()
+            .find(|c| model.key_name(c.index) == instance.key);
         let size = control.and_then(|c| model.image_size(c.index));
         KeyDock {
             model: model.plugins.ulanzi_model.unwrap_or(model.name).to_owned(),
-            controller: control.and_then(|c| self.plugin_controller(&instance.action, model, c.index)).unwrap_or("Keypad"),
+            controller: control
+                .and_then(|c| self.plugin_controller(&instance.action, model, c.index))
+                .unwrap_or("Keypad"),
             width: size.map_or(DESIGN_KEY as u32, |s| s.width),
             height: size.map_or(DESIGN_KEY as u32, |s| s.height),
         }
@@ -1079,44 +1123,72 @@ impl Engine {
         }
     }
 
-    /// The settings of placements already saved win over those in an edit of the key, which
-    /// may have been loaded before the plugin changed them.
-    pub(super) fn keep_plugin_settings(&self, key: &mut Key) {
-        let current: HashMap<Uuid, (String, Value)> = self
+    /// An edit can keep the newer settings and resources only for its own placement.
+    /// Resolve collisions before looking up those values.
+    pub(super) fn keep_plugin_settings(&self, slot: KeySlot, key: &mut Key) {
+        let mut used = self.used_plugin_ids(Some(slot));
+        let previous = self
             .config
-            .profiles
-            .iter()
-            .flat_map(|p| &p.pages)
-            .flat_map(|page| page.keys.values())
-            .flat_map(Key::all_actions)
-            .filter_map(|action| match action {
-                Action::Plugin {
+            .page_owner(slot.page)
+            .and_then(|profile| profile.page(slot.page))
+            .and_then(|page| page.keys.get(&slot.index));
+        let previous_ids: HashSet<_> = previous
+            .into_iter()
+            .flat_map(plugin_bindings)
+            .map(|(_, id, _)| id)
+            .collect();
+
+        let lists = [&mut key.actions, &mut key.double_press, &mut key.long_press]
+            .into_iter()
+            .chain(key.second_state.iter_mut().map(|state| &mut state.actions));
+        for (event, list) in lists.enumerate() {
+            let saved = previous
+                .and_then(|previous| match event {
+                    0 => Some(previous.actions.as_slice()),
+                    1 => Some(previous.double_press.as_slice()),
+                    2 => Some(previous.long_press.as_slice()),
+                    _ => previous
+                        .second_state
+                        .as_ref()
+                        .map(|state| state.actions.as_slice()),
+                })
+                .unwrap_or_default();
+
+            for action in list {
+                let Action::Plugin {
                     id,
                     action,
                     settings,
-                    ..
-                } => Some((*id, (action.clone(), settings.clone()))),
-                _ => None,
-            })
-            .collect();
-        for action in super::transfer::actions_mut(key) {
-            if let Action::Plugin {
-                id,
-                action,
-                settings,
-                ..
-            } = action
-            {
-                match current.get(id) {
-                    Some((saved_action, saved)) if saved_action == action => {
-                        *settings = saved.clone();
+                    resources,
+                } = action
+                else {
+                    continue;
+                };
+                let original = saved.iter().find_map(|saved| match saved {
+                    Action::Plugin {
+                        id: old,
+                        action: name,
+                        settings,
+                        resources,
+                    } if *old == *id && name.as_str() == action.as_str() => {
+                        Some((settings, resources))
                     }
-                    // What one plugin saved, such as its accounts, never goes to another.
-                    Some(_) => *id = Uuid::new_v4(),
-                    None => {
-                        if let Some(early) = self.plugin_keys.pending.get(&id.to_string()) {
-                            *settings = early.clone();
+                    _ => None,
+                });
+                if used.contains(id) || (original.is_none() && previous_ids.contains(id)) {
+                    loop {
+                        *id = Uuid::new_v4();
+                        if !previous_ids.contains(id) && used.insert(*id) {
+                            break;
                         }
+                    }
+                } else {
+                    used.insert(*id);
+                    if let Some((old_settings, old_resources)) = original {
+                        *settings = old_settings.clone();
+                        *resources = old_resources.clone();
+                    } else if let Some((_, early)) = self.plugin_keys.pending.get(&id.to_string()) {
+                        *settings = early.clone();
                     }
                 }
             }
@@ -1135,12 +1207,23 @@ impl Engine {
     }
 
     /// Placement ids already used, so a key arriving with one of them is a copy.
-    pub(super) fn used_plugin_ids(&self) -> HashSet<Uuid> {
+    fn used_plugin_ids(&self, except: Option<KeySlot>) -> HashSet<Uuid> {
         self.config
             .profiles
             .iter()
             .flat_map(|p| &p.pages)
-            .flat_map(|page| page.keys.values())
+            .flat_map(|page| {
+                page.keys
+                    .iter()
+                    .filter(move |(index, _)| {
+                        except
+                            != Some(KeySlot {
+                                page: page.id,
+                                index: **index,
+                            })
+                    })
+                    .map(|(_, key)| key)
+            })
             .flat_map(Key::all_actions)
             .filter_map(|action| match action {
                 Action::Plugin { id, .. } => Some(*id),
@@ -1721,21 +1804,31 @@ mod tests {
             settings: json!({ "step": 2 }),
             resources: Value::Null,
         }];
-        setup.engine.config.profiles[0].pages[0].keys.insert(17, encoder);
+        setup.engine.config.profiles[0].pages[0]
+            .keys
+            .insert(17, encoder);
         let mut main = setup.main();
-        let [attached, connected] = plugged(crate::driver::model(FIRST_MODEL).unwrap(), "SN-X", false);
+        let [attached, connected] =
+            plugged(crate::driver::model(FIRST_MODEL).unwrap(), "SN-X", false);
         let connection = attached.connection;
         setup.engine.on_dock(attached);
         setup.engine.on_dock(connected);
         setup.engine.sync_plugins();
-        assert!(drain(&mut main).iter().all(|event| event["actionid"] != id.to_string()));
+        assert!(
+            drain(&mut main)
+                .iter()
+                .all(|event| event["actionid"] != id.to_string())
+        );
         setup.engine.on_dock(DockEvent {
             connection,
             event: Event::ModelIdentified(crate::driver::model(D200X_MODEL).unwrap()),
         });
         setup.engine.on_dock(DockEvent {
             connection,
-            event: Event::ControlInput { index: 17, kind: ControlInputKind::TurnLeft },
+            event: Event::ControlInput {
+                index: 17,
+                kind: ControlInputKind::TurnLeft,
+            },
         });
         let add = next(&mut main);
         assert_eq!(add["cmd"], "add");
@@ -1747,6 +1840,34 @@ mod tests {
         assert_eq!(rotation["rotateEvent"], "left");
         assert_eq!(rotation["actionid"], id.to_string());
         assert_eq!(rotation["param"]["step"], 2);
+    }
+
+    #[test]
+    fn images_without_an_lcd_placement_are_not_retained() {
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        setup.engine.config.devices[0].model = crate::driver::D200X_MODEL.into();
+        let physical = Uuid::new_v4();
+        let key = plugin_key(physical, Value::Null);
+        setup.engine.set_key(setup.home, 15, Some(key)).unwrap();
+        for id in [physical, Uuid::new_v4()] {
+            setup.engine.plugin_visual(
+                &id.to_string(),
+                VisualChange::Image {
+                    image: ImageData {
+                        format: ImageFormat::Png,
+                        bytes: Arc::from(&b"image"[..]),
+                    },
+                    title: None,
+                },
+            );
+            assert!(
+                !setup
+                    .engine
+                    .plugin_keys
+                    .visuals
+                    .contains_key(&id.to_string())
+            );
+        }
     }
 
     #[test]
@@ -1762,8 +1883,14 @@ mod tests {
         let (_, settings, dock) = setup.engine.plugin_instance(&released.to_string()).unwrap();
         assert_eq!(dock.controller, "Keypad");
         assert_eq!(settings["event"], "release");
-        setup.engine.set_plugin_settings(released, json!({ "edited": true })).unwrap();
-        let saved = &setup.engine.config.profiles[0].page(setup.home).unwrap().keys[&15];
+        setup
+            .engine
+            .set_plugin_settings(released, json!({ "edited": true }))
+            .unwrap();
+        let saved = &setup.engine.config.profiles[0]
+            .page(setup.home)
+            .unwrap()
+            .keys[&15];
         assert_eq!(plugin_action(saved).unwrap().2["event"], "press");
         assert_eq!(plugin_bindings(saved).nth(1).unwrap().2["edited"], true);
         let round_trip: Key = serde_json::from_value(serde_json::to_value(saved).unwrap()).unwrap();
@@ -1773,7 +1900,10 @@ mod tests {
     #[test]
     fn encoder_commands_keep_direction_and_keypad_commands_form_a_complete_activation() {
         let instance = at(0, Uuid::new_v4());
-        let encoder = KeyDock { controller: "Encoder", ..on_d200(0) };
+        let encoder = KeyDock {
+            controller: "Encoder",
+            ..on_d200(0)
+        };
         for (input, cmd, direction) in [
             (ControlInputKind::Press, "dialdown", Value::Null),
             (ControlInputKind::Release, "dialup", Value::Null),
@@ -1788,8 +1918,20 @@ mod tests {
             assert_eq!(events[0]["actionid"], instance.actionid);
         }
         let fields = key_fields(&json!({}), &on_d200(0));
-        let events = physical_plugin_events(ControlInputKind::TurnRight, &instance, fields, "Keypad", true);
-        assert_eq!(events.iter().map(|e| e["cmd"].as_str().unwrap()).collect::<Vec<_>>(), ["keydown", "keyup"]);
+        let events = physical_plugin_events(
+            ControlInputKind::TurnRight,
+            &instance,
+            fields,
+            "Keypad",
+            true,
+        );
+        assert_eq!(
+            events
+                .iter()
+                .map(|e| e["cmd"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["keydown", "keyup"]
+        );
     }
 
     #[test]
@@ -1972,12 +2114,71 @@ mod tests {
             long_press: Vec::new(),
             second_state: None,
         };
-        setup.engine.keep_plugin_settings(&mut key);
+        setup.engine.keep_plugin_settings(
+            KeySlot {
+                page: setup.home,
+                index: 7,
+            },
+            &mut key,
+        );
         let Some((_, id, settings)) = plugin_action(&key) else {
             panic!("the plugin action")
         };
         assert_ne!(id, x, "it is a placement of its own");
         assert_eq!(*settings, json!({ "mine": true }));
+    }
+
+    #[test]
+    fn duplicate_id_from_another_slot_keeps_incoming_settings_and_resources() {
+        let existing = Uuid::new_v4();
+        let mut setup = setup(existing, Uuid::new_v4());
+        let mut copied = plugin_key(existing, json!({ "level": 7 }));
+        if let Action::Plugin { resources, .. } = &mut copied.actions[0] {
+            *resources = json!({ "sound": "copy.wav" });
+        }
+        setup.engine.set_key(setup.home, 8, Some(copied)).unwrap();
+        let page = setup.engine.config.profiles[0].page(setup.home).unwrap();
+        let (_, id, settings) = plugin_action(&page.keys[&8]).unwrap();
+        assert_ne!(id, existing);
+        assert_eq!(settings, &json!({ "level": 7 }));
+        assert_eq!(
+            setup.engine.plugin_resources(&id.to_string()),
+            json!({ "sound": "copy.wav" })
+        );
+        assert_eq!(plugin_action(&page.keys[&7]).unwrap().2, &json!({ "n": 3 }));
+    }
+
+    #[test]
+    fn an_encoder_binding_keeps_its_identity_when_an_earlier_event_reuses_its_id() {
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        setup.engine.config.devices[0].model = crate::driver::D200X_MODEL.into();
+        let id = Uuid::new_v4();
+        let mut saved = key(Vec::new());
+        saved.double_press = plugin_key(id, json!({ "release": true })).actions;
+        if let Action::Plugin { resources, .. } = &mut saved.double_press[0] {
+            *resources = json!({ "sound": "release.wav" });
+        }
+        setup
+            .engine
+            .set_key(setup.home, 17, Some(saved.clone()))
+            .unwrap();
+
+        saved.actions = plugin_key(id, json!({ "press": true })).actions;
+        saved.double_press = plugin_key(id, json!({ "stale": true })).actions;
+        setup.engine.set_key(setup.home, 17, Some(saved)).unwrap();
+        let page = setup.engine.config.profiles[0].page(setup.home).unwrap();
+        let mut placements = plugin_bindings(&page.keys[&17]);
+        let (_, press, settings) = placements.next().unwrap();
+        assert_ne!(press, id);
+        assert_eq!(settings, &json!({ "press": true }));
+        assert_eq!(
+            placements.next().unwrap(),
+            (ACTION, id, &json!({ "release": true }))
+        );
+        assert_eq!(
+            setup.engine.plugin_resources(&id.to_string()),
+            json!({ "sound": "release.wav" })
+        );
     }
 
     #[test]
@@ -1993,13 +2194,31 @@ mod tests {
         });
 
         let mut edited = plugin_key(x, json!({}));
-        setup.engine.keep_plugin_settings(&mut edited);
+        setup.engine.keep_plugin_settings(
+            KeySlot {
+                page: setup.home,
+                index: 7,
+            },
+            &mut edited,
+        );
         assert_eq!(plugin_action(&edited).unwrap().2, &json!({ "n": 3 }));
         let mut added = plugin_key(early, json!({}));
-        setup.engine.keep_plugin_settings(&mut added);
+        setup.engine.keep_plugin_settings(
+            KeySlot {
+                page: setup.home,
+                index: 7,
+            },
+            &mut added,
+        );
         assert_eq!(plugin_action(&added).unwrap().2, &json!({ "early": true }));
         let mut unknown = plugin_key(Uuid::new_v4(), json!({ "own": 1 }));
-        setup.engine.keep_plugin_settings(&mut unknown);
+        setup.engine.keep_plugin_settings(
+            KeySlot {
+                page: setup.home,
+                index: 7,
+            },
+            &mut unknown,
+        );
         assert_eq!(plugin_action(&unknown).unwrap().2, &json!({ "own": 1 }));
     }
 
@@ -2025,7 +2244,7 @@ mod tests {
         );
 
         let original = setup.engine.config.profiles[0].id;
-        let before = setup.engine.used_plugin_ids();
+        let before = setup.engine.used_plugin_ids(None);
         assert_eq!(before, HashSet::from([x, z, id]));
         let copied = setup.engine.duplicate_profile(original, None).unwrap();
         let profile = setup
@@ -2043,7 +2262,7 @@ mod tests {
             .collect();
         assert_eq!(ids.len(), 3);
         assert!(ids.is_disjoint(&before));
-        assert_eq!(setup.engine.used_plugin_ids().len(), 6);
+        assert_eq!(setup.engine.used_plugin_ids(None).len(), 6);
     }
 
     #[test]

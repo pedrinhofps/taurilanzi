@@ -76,10 +76,12 @@ impl Engine {
         }
         self.join_same_units();
         for (&id, session) in &mut self.docks.sessions {
-            if session.model.id == FIRST_MODEL && self.config.device(id).is_some_and(|known| {
-                known.model == D200X_MODEL
-                    && known.serial.as_deref() == Some(session.info.serial.as_str())
-            }) {
+            if session.model.id == FIRST_MODEL
+                && self.config.device(id).is_some_and(|known| {
+                    known.model == D200X_MODEL
+                        && known.serial.as_deref() == Some(session.info.serial.as_str())
+                })
+            {
                 session.model = crate::driver::model(D200X_MODEL).expect("D200X model");
             }
         }
