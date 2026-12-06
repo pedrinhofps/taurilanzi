@@ -98,6 +98,28 @@ const env: Record<string, string | undefined> = {
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: password,
 }
 
+// D200X release path privacy
+if (d200xLinux) {
+  const mappings = [
+    [homedir(), "/build/home"],
+    [ROOT, "/build/taurilanzi"],
+  ]
+  const existing = env.CARGO_ENCODED_RUSTFLAGS
+  const rustFlags = existing
+    ? existing.split(String.fromCharCode(31))
+    : (env.RUSTFLAGS ?? "").split(/\s+/).filter(Boolean)
+
+  for (const [from, to] of mappings) {
+    rustFlags.push(`--remap-path-prefix=${from}=${to}`)
+    for (const key of ["CFLAGS", "CXXFLAGS"]) {
+      env[key] = [env[key], `-ffile-prefix-map=${from}=${to}`]
+        .filter(Boolean).join(" ")
+    }
+  }
+
+  env.CARGO_ENCODED_RUSTFLAGS = rustFlags.join(String.fromCharCode(31))
+}
+
 if (d200xWindows) {
   delete env.TAURI_SIGNING_PRIVATE_KEY
   delete env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
