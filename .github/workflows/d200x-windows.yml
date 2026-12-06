@@ -56,6 +56,7 @@ jobs:
             .release/fork-nsis-*/*-setup.exe
             .release/fork-nsis-*/*-setup.exe.sha256
             .release/fork-nsis-*/provenance.json
+            .release/fork-nsis-*/Taurilanzi-*-source-*.tar.gz
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

@@ -4,7 +4,7 @@
 ![Linux](https://img.shields.io/badge/Linux-Supported-success)
 ![Windows](https://img.shields.io/badge/Windows-Supported-success)
 ![D200X](https://img.shields.io/badge/Ulanzi-D200X-orange)
-![Version](https://img.shields.io/badge/version-0.3.0--beta--r3-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 
 [Português Brasileiro](#português-brasileiro) | [English](#english)
 
@@ -31,7 +31,7 @@ Uma versão independente do Taurilanzi, desenvolvida com foco no suporte nativo 
 
 ### Downloads
 
-[Baixar Taurilanzi — Beta R3](https://github.com/pedrinhofps/taurilanzi/releases/tag/v0.3.0-d200x-beta-r3)
+[Baixar Taurilanzi — 1.0.0](https://github.com/pedrinhofps/taurilanzi/releases/tag/v1.0.0)
 
 | Sistema | Formato |
 | --- | --- |
@@ -51,14 +51,14 @@ Uma versão independente do Taurilanzi, desenvolvida com foco no suporte nativo 
 **Arch Linux / CachyOS**
 
 ```bash
-sudo pacman -U taurilanzi-d200x-0.3.0beta-3-x86_64.pkg.tar.zst
+sudo pacman -U taurilanzi-d200x-1.0.0-1-x86_64.pkg.tar.zst
 ```
 
 **Linux AppImage**
 
 ```bash
-chmod +x Taurilanzi_0.3.0-d200x-beta-r3_amd64.AppImage
-./Taurilanzi_0.3.0-d200x-beta-r3_amd64.AppImage
+chmod +x Taurilanzi_1.0.0_amd64.AppImage
+./Taurilanzi_1.0.0_amd64.AppImage
 ```
 
 **Windows**
@@ -100,7 +100,7 @@ An independent Taurilanzi fork focused on native Ulanzi D200X support for Linux 
 
 ### Downloads
 
-[Download Taurilanzi — Beta R3](https://github.com/pedrinhofps/taurilanzi/releases/tag/v0.3.0-d200x-beta-r3)
+[Download Taurilanzi — 1.0.0](https://github.com/pedrinhofps/taurilanzi/releases/tag/v1.0.0)
 
 | Operating system | Package |
 | --- | --- |
@@ -127,7 +127,7 @@ An independent Taurilanzi fork focused on native Ulanzi D200X support for Linux 
 
 ### Development status
 
-This is an independent experimental fork maintained primarily for personal use. Updates are provided as needed, without a guaranteed release schedule.
+This is an independent fork maintained primarily for personal use. Updates are provided as needed, without a guaranteed release schedule.
 
 ## Credits / Créditos
 

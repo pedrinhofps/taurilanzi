@@ -69,7 +69,7 @@ try {
       suffix = '-setup.exe'
     }
     else {
-      await $`bun scripts/build-app.ts --d200x-linux -- --locked`.cwd(source).env(env)
+      await $`bun scripts/build-app.ts --d200x-linux --bundles appimage -- --locked`.cwd(source).env(env)
       folder = join(target, 'release', 'bundle', 'appimage')
       suffix = '.AppImage'
     }
