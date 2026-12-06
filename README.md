@@ -70,6 +70,7 @@ Baixe e execute o instalador EXE disponibilizado nas releases.
 - Encerre o Ulanzi Studio antes de executar o Taurilanzi.
 - A primeira identificação da D200X pode exigir interação com um botão ou encoder da base.
 - O instalador Windows não possui assinatura digital comercial.
+- Requer o [Microsoft Visual C++ Redistributable x64](https://aka.ms/vc14/vc_redist.x64.exe), instalado separadamente.
 - O AppImage foi validado no CachyOS. Outras distribuições ainda não foram testadas.
 - A compatibilidade de perfis com outras implementações da D200X não é garantida.
 - Imagens de bloqueio que excedam as limitações do firmware podem funcionar somente enquanto o aplicativo estiver aberto.
@@ -119,6 +120,7 @@ An independent Taurilanzi fork focused on native Ulanzi D200X support for Linux 
 
 - Initial D200X identification may require input from a physical button or encoder.
 - The Windows installer is unsigned.
+- Requires the [Microsoft Visual C++ Redistributable x64](https://aka.ms/vc14/vc_redist.x64.exe), installed separately.
 - The AppImage has been tested on CachyOS only.
 - Profile compatibility with other D200X implementations is not guaranteed.
 - Some custom lock-screen images may require the application to remain running due to firmware archive limitations.
