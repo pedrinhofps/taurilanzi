@@ -84,17 +84,6 @@ async function fetchRuntimes(runtime: string) {
 }
 
 await fetchRuntimes(nodeTarget(target))
-
-// D200X Windows external VC++ runtime
-if (d200xWindows) {
-  const pythonRoot = join(ROOT, "src-tauri", "resources", "python")
-
-  for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll"]) {
-    rmSync(join(pythonRoot, dll), { force: true })
-  }
-
-  console.log("Windows requires Microsoft Visual C++ Redistributable x64.")
-}
 if (unsigned) {
   await writeReleaseNotices(ROOT, target.triple ?? 'x86_64-unknown-linux-gnu')
 }

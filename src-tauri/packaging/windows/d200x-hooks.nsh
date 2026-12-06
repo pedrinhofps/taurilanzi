@@ -17,45 +17,6 @@
     SetErrorLevel 1
     Quit
   ${EndIf}
-
-  ; D200X external VC++ runtime prerequisite
-  SetRegView 64
-  ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Installed"
-  ReadRegDWORD $1 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Major"
-  ReadRegDWORD $2 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Minor"
-  ReadRegDWORD $3 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Bld"
-  SetRegView lastused
-
-  ${If} $0 != 1
-    Goto d200x_vc_missing
-  ${EndIf}
-
-  ${If} $1 < 14
-    Goto d200x_vc_missing
-  ${EndIf}
-
-  ${If} $1 == 14
-    ${If} $2 < 44
-      Goto d200x_vc_missing
-    ${EndIf}
-    ${If} $2 == 44
-      ${If} $3 < 35211
-        Goto d200x_vc_missing
-      ${EndIf}
-    ${EndIf}
-  ${EndIf}
-
-  Goto d200x_vc_ready
-
-  d200x_vc_missing:
-    MessageBox MB_ICONSTOP "Install the latest Microsoft Visual C++ Redistributable x64, then run this installer again." /SD IDOK
-    IfSilent +2
-    ExecShell "open" "https://aka.ms/vc14/vc_redist.x64.exe"
-    SetErrorLevel 1
-    Quit
-
-  d200x_vc_ready:
-
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL

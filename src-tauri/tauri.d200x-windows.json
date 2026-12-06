@@ -5,9 +5,7 @@
   "version": "1.0.0",
   "identifier": "io.github.taurilanzi.d200x",
   "bundle": {
-    "targets": [
-      "nsis"
-    ],
+    "targets": ["nsis"],
     "createUpdaterArtifacts": false,
     "license": "AGPL-3.0-only",
     "licenseFile": "../LICENSE",
@@ -32,11 +30,6 @@
       "desktop": {
         "schemes": []
       }
-    }
-  },
-  "build": {
-    "windows": {
-      "staticVCRuntime": false
     }
   }
 }
