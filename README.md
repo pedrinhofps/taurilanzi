@@ -1,148 +1,73 @@
-# Taurilanzi — D200X Support
+# Taurilanzi D200X
 
-![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
-![Linux](https://img.shields.io/badge/Linux-Supported-success)
-![Windows](https://img.shields.io/badge/Windows-Supported-success)
-![D200X](https://img.shields.io/badge/Ulanzi-D200X-orange)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+[Português brasileiro](#português-brasileiro) · [English](#english)
 
-[Português Brasileiro](#português-brasileiro) | [English](#english)
+## Português brasileiro
 
-## Português Brasileiro
+O Taurilanzi D200X 1.0.0 é a primeira versão estável deste fork independente do Taurilanzi, criado pela FS Tech Labs. Ele oferece suporte nativo à Ulanzi D200X e mantém a compatibilidade com a D200 original. Configure teclas LCD, encoders, tela horizontal, perfis e plugins Node.js e Python sem o Ulanzi Studio.
 
-Uma versão independente do Taurilanzi, desenvolvida com foco no suporte nativo à Ulanzi D200X em Linux e Windows, mantendo a compatibilidade com a D200 original.
+### Download e instalação
 
-### Funcionalidades
+A release pública oferece o pacote x86_64 para Arch Linux e CachyOS e um AppImage x86_64. Os testes físicos ocorreram no CachyOS. O AppImage pode exigir x86-64-v3. Outras distribuições Linux ainda precisam de validação. [Release v1.0.0](https://github.com/pedrinhofps/taurilanzi/releases/tag/v1.0.0)
 
-- Suporte nativo à Ulanzi D200X.
-- Compatibilidade com a Ulanzi D200 original.
-- Detecção automática de dispositivos.
-- Botões físicos configuráveis.
-- Encoders com ações independentes para rotação e pressionamento.
-- Suporte às teclas LCD e ao display horizontal.
-- Compatibilidade com plugins Node.js e Python.
-- Property Inspector.
-- Tradução em português brasileiro.
-- Sincronização com a nuvem.
-- Perfis personalizáveis.
-- Controle de brilho e tela de bloqueio personalizada.
-- Correções de estabilidade e comunicação USB.
-- Funcionamento sem necessidade do Ulanzi Studio.
-
-### Downloads
-
-[Baixar Taurilanzi — 1.0.0](https://github.com/pedrinhofps/taurilanzi/releases/tag/v1.0.0)
-
-| Sistema | Formato |
-| --- | --- |
-| Windows x64 | Instalador EXE |
-| Arch Linux / CachyOS | Pacote PKG.TAR.ZST |
-| Linux x86_64 | AppImage |
-
-### Compatibilidade
-
-| Dispositivo | CachyOS | Windows x64 |
-| --- | --- | --- |
-| Ulanzi D200X | Validado | Validado |
-| Ulanzi D200 | Validado | Não testado |
-
-### Instalação
-
-**Arch Linux / CachyOS**
+Baixe o pacote e o `SHA256SUMS.txt` da release. Confira o hash do pacote e instale:
 
 ```bash
+sha256sum --ignore-missing -c SHA256SUMS.txt
 sudo pacman -U taurilanzi-d200x-1.0.0-1-x86_64.pkg.tar.zst
 ```
 
-**Linux AppImage**
+Para o AppImage, verifique o hash e execute:
 
 ```bash
 chmod +x Taurilanzi_1.0.0_amd64.AppImage
 ./Taurilanzi_1.0.0_amd64.AppImage
 ```
 
-**Windows**
+Feche o Ulanzi Studio e outras instâncias que estejam usando o dock antes de abrir o app. A primeira detecção da D200X pode exigir que você pressione um botão ou mova um encoder. Algumas imagens de bloqueio só podem ser exibidas enquanto o aplicativo estiver aberto devido aos limites do firmware.
 
-Baixe e execute o instalador EXE disponibilizado nas releases.
+### Atualização e perfis
 
-### Observações importantes
+O atualizador automático está desativado. Para atualizar, feche o aplicativo, faça uma cópia privada da pasta de dados do fork e instale o novo pacote ou substitua o AppImage. Os perfis e recursos ficam em `${XDG_DATA_HOME:-$HOME/.local/share}/io.github.taurilanzi.d200x`. A instalação e a atualização do pacote preservam essa pasta. O Taurilanzi original usa sua própria pasta.
 
-- Encerre o Ulanzi Studio antes de executar o Taurilanzi.
-- A primeira identificação da D200X pode exigir interação com um botão ou encoder da base.
-- O instalador Windows não possui assinatura digital comercial.
-- O AppImage foi validado no CachyOS. Outras distribuições ainda não foram testadas.
-- A compatibilidade de perfis com outras implementações da D200X não é garantida.
-- Imagens de bloqueio que excedam as limitações do firmware podem funcionar somente enquanto o aplicativo estiver aberto.
-- O atualizador automático oficial está desabilitado nesta versão.
+### Código-fonte e licenças
 
----
+O pacote Arch foi compilado no commit `66557c7cc2ef85161df05607eb0d82ece2426fa3`. O `provenance-arch.json` registra o commit e os hashes do instalador e do código-fonte correspondente. O AppImage usa o executável do commit `0b6c87f3c45530d33d640295dd5812a34faa2c78` e quatro bibliotecas recompiladas. O `provenance-appimage.json` registra essas mudanças. A release reúne os arquivos de proveniência, fontes de dependências e avisos de terceiros. O aplicativo usa a licença AGPL-3.0-only. [Licença](LICENSE) · [Empacotamento](PACKAGING.md)
 
 ## English
 
-An independent Taurilanzi fork focused on native Ulanzi D200X support for Linux and Windows while maintaining compatibility with the original D200.
+Taurilanzi D200X 1.0.0 is the first stable version of this independent fork of Taurilanzi by FS Tech Labs. It adds native Ulanzi D200X support and retains compatibility with the original D200. Configure LCD keys, encoders, the wide display, profiles, and Node.js and Python plugins without Ulanzi Studio.
 
-### Features
+### Download and installation
 
-- Native Ulanzi D200X support.
-- Original Ulanzi D200 compatibility.
-- Automatic device identification.
-- Configurable physical buttons.
-- Independent encoder rotation and press actions.
-- LCD keys and wide display support.
-- Node.js and Python plugin compatibility.
-- Property Inspector support.
-- Brazilian Portuguese localization.
-- Cloud synchronization.
-- Customizable profiles.
-- Brightness control and custom lock screens.
-- Stability and USB communication fixes.
-- No Ulanzi Studio required.
+The public release offers an x86_64 package for Arch Linux and CachyOS and an x86_64 AppImage. Hardware checks took place on CachyOS. The AppImage may require x86-64-v3. Other Linux distributions still need validation. [Release v1.0.0](https://github.com/pedrinhofps/taurilanzi/releases/tag/v1.0.0)
 
-### Downloads
+Download the package and `SHA256SUMS.txt` from the release. Verify the package hash and install:
 
-[Download Taurilanzi — 1.0.0](https://github.com/pedrinhofps/taurilanzi/releases/tag/v1.0.0)
+```bash
+sha256sum --ignore-missing -c SHA256SUMS.txt
+sudo pacman -U taurilanzi-d200x-1.0.0-1-x86_64.pkg.tar.zst
+```
 
-| Operating system | Package |
-| --- | --- |
-| Windows x64 | EXE installer |
-| Arch Linux / CachyOS | PKG.TAR.ZST |
-| Linux x86_64 | AppImage |
+For the AppImage, verify its hash and run:
 
-### Tested compatibility
+```bash
+chmod +x Taurilanzi_1.0.0_amd64.AppImage
+./Taurilanzi_1.0.0_amd64.AppImage
+```
 
-| Device | CachyOS | Windows x64 |
-| --- | --- | --- |
-| Ulanzi D200X | Tested | Tested |
-| Ulanzi D200 | Tested | Not tested |
+Close Ulanzi Studio and any other instance using the dock before launching the app. First detection of the D200X may require pressing a button or turning an encoder. Firmware limits may prevent certain lock-screen images from appearing when the app is closed.
 
-### Known limitations
+### Updates and profiles
 
-- Initial D200X identification may require input from a physical button or encoder.
-- The Windows installer is unsigned.
-- The AppImage has been tested on CachyOS only.
-- Profile compatibility with other D200X implementations is not guaranteed.
-- Some custom lock-screen images may require the application to remain running due to firmware archive limitations.
-- Official automatic updates are disabled in this fork.
-- Close Ulanzi Studio before starting Taurilanzi.
+Automatic updates are disabled. To update, close the app, make a private backup of the fork's data folder, and install the new package or replace the AppImage. Profiles and assets live in `${XDG_DATA_HOME:-$HOME/.local/share}/io.github.taurilanzi.d200x`. Package installation and updates preserve that directory. The original Taurilanzi uses its own data directory.
 
-### Development status
+### Source and licenses
 
-This is an independent fork maintained primarily for personal use. Updates are provided as needed, without a guaranteed release schedule.
+The Arch package was built from commit `66557c7cc2ef85161df05607eb0d82ece2426fa3`. The `provenance-arch.json` records the commit and the installer and matching source hashes. The AppImage uses the executable from commit `0b6c87f3c45530d33d640295dd5812a34faa2c78` and four rebuilt shared objects. The `provenance-appimage.json` records those changes. The release includes provenance, dependency source, and third-party notices. The app is licensed under AGPL-3.0-only. [License](LICENSE) · [Packaging](PACKAGING.md)
 
-## Credits / Créditos
+## Créditos / Credits
 
-- Original Taurilanzi project: FS Tech Labs.
-- Independent D200X implementation and fork maintenance: pedrinhofps.
-- Hardware testing: independent D200 and D200X users.
-
-Original project: https://github.com/fstechlabs/taurilanzi
-
-[Original README](README.upstream.md)
-
-## License / Licença
-
-GNU Affero General Public License v3.0 (AGPL-3.0-only).
-
-Original copyright notices and attribution are preserved.
-
-This project is not affiliated with or endorsed by Ulanzi or Mirabox.
+- Original Taurilanzi project by FS Tech Labs. [Upstream project](https://github.com/fstechlabs/taurilanzi) · [Original README](README.upstream.md)
+- Independent D200X implementation and fork maintenance by pedrinhofps.
+- Hardware testing by D200 and D200X users.

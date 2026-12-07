@@ -151,3 +151,26 @@ Start without USB and check that the engine leaves its connecting state. Plug in
 Taurilanzi is by FS Tech Labs. The builds preserve the original AGPL-3.0-only license and copyright. Node carries its upstream LICENSE. The Python tree retains the Python, pip, vendored package and websockets notices supplied by the pinned distributions. The generated `THIRD-PARTY.txt` combines licenses from the locked Rust and frontend inputs with reviewed upstream supplements, attribution from package READMEs and exact source references for MPL crates. It includes build dependencies and flags packages without recovered notice material. On Arch it is installed under `/usr/share/licenses/taurilanzi-d200x/`. The AppImage and NSIS bundles put it in `notices/` alongside the runtime directories.
 
 Before redistribution, reconcile all three final payloads with their notices and assemble the corresponding source, build instructions and any additional redistribution materials for each binary. The project archive covers the committed build inputs. Required dependency source and AppImage redistribution materials must also be provided. Keep private logs and data out of artifacts. [Dependency review and release gate](packaging/notices/REVIEW.md) · [Original license](LICENSE)
+
+## Stable 1.0.0 release materials
+
+The public release set for the Arch package includes the original installer, its matching
+source archive, shared dependency source, Linux dependency source, third-party notices,
+`provenance-arch.json` and `SHA256SUMS.txt`. The Arch package was built at
+`66557c7cc2ef85161df05607eb0d82ece2426fa3`. The source archives follow the installer
+build commits, which may differ from the release tag used for documentation.
+
+The AppImage was built on CachyOS and its bundled libraries can require x86-64-v3. Linux
+hardware validation was performed on CachyOS. Before distributing an AppImage, provide
+the matching source and build inputs for the bundled copyleft libraries, the launcher
+notices and the runtime relinking materials. Keep these available beside the download.
+
+The Windows installer embeds the Node.js and Python runtimes. Confirm the Microsoft CRT
+redistribution grant for the specific files and downstream recipient terms before making
+the installer available through releases or CI artifacts.
+
+The validated AppImage uses the application executable from
+`0b6c87f3c45530d33d640295dd5812a34faa2c78`. The repack rebuilds libatomic,
+libltdl, libopenraw and its GDK-Pixbuf module from the documented source
+archives. Its provenance records both the base and repacked installer hashes.
+The owner passed the D200X hardware smoke test on the repacked AppImage.
