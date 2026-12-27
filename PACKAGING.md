@@ -154,6 +154,8 @@ Before redistribution, reconcile all three final payloads with their notices and
 
 ## Stable 1.0.0 release materials
 
+Download the [sources and licenses ZIP](https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/Taurilanzi-1.0.0-Sources-and-Licenses.zip) for both Linux installers. Extract it separately and open `LEIA-ME-README.md` for the file map. The [release checksum file](https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/SHA256SUMS.txt) covers the installers and the ZIP. The original checksum file inside the ZIP covers the individual materials and installers.
+
 The public release set for the Arch package includes the original installer, its matching
 source archive, shared dependency source, Linux dependency source, third-party notices,
 `provenance-arch.json` and `SHA256SUMS.txt`. The Arch package was built at
