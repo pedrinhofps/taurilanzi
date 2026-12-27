@@ -12,7 +12,36 @@ permissions:
   contents: read
   actions: read
 jobs:
+  # Only this isolated job may read unpublished release assets.
+  fetch:
+    if: github.repository == 'pedrinhofps/taurilanzi' && github.ref == 'refs/heads/public/d200x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Copy pinned assets from the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINDOWS: ${{ inputs.windows_asset }}
+          ARCH: ${{ inputs.arch_asset }}
+        run: |
+          [[ "$WINDOWS" =~ ^[0-9]+$ && "$ARCH" =~ ^[0-9]+$ ]]
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$WINDOWS" > setup.exe
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$ARCH" > arch.pkg.tar.zst
+          echo 'b1dc311f9e987ab7d8a90ea1ee1b3b506574647285e7002c4390587a6ab5180a  setup.exe' | sha256sum -c -
+          echo 'c50b53bb9f4a8622360300232d36a36a3e85b37975a71d25980b718cb93e11cc  arch.pkg.tar.zst' | sha256sum -c -
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pinned-inputs
+          path: |
+            setup.exe
+            arch.pkg.tar.zst
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
   windows:
+    needs: fetch
     if: github.repository == 'pedrinhofps/taurilanzi' && github.ref == 'refs/heads/public/d200x'
     runs-on: windows-2025
     timeout-minutes: 10
@@ -27,16 +56,15 @@ jobs:
       - name: Fetch Windows package
         env:
           GH_TOKEN: ${{ github.token }}
-          ASSET_ID: ${{ inputs.windows_asset }}
         shell: pwsh
         run: |
-          if ($env:ASSET_ID -cnotmatch '^[0-9]+$') { throw 'Invalid asset ID' }
-          gh api -H 'Accept: application/octet-stream' "repos/$env:GITHUB_REPOSITORY/releases/assets/$env:ASSET_ID" > "$env:RUNNER_TEMP/setup.exe"
+          gh run download $env:GITHUB_RUN_ID -R $env:GITHUB_REPOSITORY -n pinned-inputs -D "$env:RUNNER_TEMP/pinned"
       - name: Install and launch with a virtual D200X
         shell: pwsh
         run: |
-          ./packaging/windows/Verify-Runner.ps1 -Installer "$env:RUNNER_TEMP/setup.exe" -Mode '${{ matrix.mode }}' -LaunchVirtual -Sha256 b1dc311f9e987ab7d8a90ea1ee1b3b506574647285e7002c4390587a6ab5180a
+          ./packaging/windows/Verify-Runner.ps1 -Installer "$env:RUNNER_TEMP/pinned/setup.exe" -Mode '${{ matrix.mode }}' -LaunchVirtual -Sha256 b1dc311f9e987ab7d8a90ea1ee1b3b506574647285e7002c4390587a6ab5180a
   linux:
+    needs: fetch
     if: github.repository == 'pedrinhofps/taurilanzi' && github.ref == 'refs/heads/public/d200x'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -47,12 +75,11 @@ jobs:
       - name: Fetch and verify Linux packages
         env:
           GH_TOKEN: ${{ github.token }}
-          ASSET_ID: ${{ inputs.arch_asset }}
         run: |
-          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
           mkdir "$RUNNER_TEMP/packages"
           cd "$RUNNER_TEMP/packages"
-          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > arch.pkg.tar.zst
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n pinned-inputs -D "$RUNNER_TEMP/pinned"
+          cp "$RUNNER_TEMP/pinned/arch.pkg.tar.zst" .
           echo 'c50b53bb9f4a8622360300232d36a36a3e85b37975a71d25980b718cb93e11cc  arch.pkg.tar.zst' | sha256sum -c -
           zstd -dc arch.pkg.tar.zst | sha256sum | grep -F '8e1eaaf9c940a880c4fce2bf905fb23529c7392ed3a1a39d44035a2f5d52ed19'
           image=Taurilanzi_1.0.0_amd64.AppImage
