@@ -274,7 +274,7 @@ export function keyFromDraft(draft: KeyDraft, independentControlInputs = false):
     kind: draft.kind,
     appearance: appearanceFrom(draft),
     actions: cleanActions(pressActions(draft)),
-    double_press: draft.second && !independentControlInputs ? [] : cleanActions(draft.doublePress),
+    double_press: independentControlInputs ? draft.doublePress : draft.second ? [] : cleanActions(draft.doublePress),
     long_press: draft.second && !independentControlInputs ? [] : cleanActions(draft.longPress),
     second_state: draft.second ? { appearance: appearanceFrom(draft.second), actions: cleanActions(pressActions(draft.second)) } : null,
   }
@@ -282,7 +282,7 @@ export function keyFromDraft(draft: KeyDraft, independentControlInputs = false):
 
 /** A key as the editor would save it, to tell real changes from what reading it fills in. */
 export function normalized(key: DeepReadonly<Key> | null | undefined, independentControlInputs = false): string {
-  return canonical(key ? keyFromDraft(draftFromKey(key), independentControlInputs) : null)
+  return canonical(key ? keyFromDraft(draftFromKey(key, independentControlInputs), independentControlInputs) : null)
 }
 
 export function urlError(url: string): string | null {
@@ -310,9 +310,10 @@ export function actionsError(actions: Action[], servers?: string[]): string | nu
 /** What is missing for the whole key to be saved: every list follows the rules of a list, and
  * only the simple press can lead to a page of the canvas. */
 export function keyDraftError(draft: KeyDraft, servers?: string[], independentControlInputs = false): string | null {
-  const others = draft.second
-    ? independentControlInputs ? [draft.doublePress, draft.longPress, pressActions(draft.second)] : [pressActions(draft.second)]
-    : [draft.doublePress, draft.longPress]
+  // An inactive RC1 release may reference a plugin or server that is no longer installed.
+  const others = independentControlInputs
+    ? [draft.longPress, ...(draft.second ? [pressActions(draft.second)] : [])]
+    : draft.second ? [pressActions(draft.second)] : [draft.doublePress, draft.longPress]
   if (others.some(list => list.some(a => a.type === 'open_page'))) {
     return t('editor.validation.pageOnlyOnPress')
   }
@@ -386,16 +387,11 @@ function clean(value: unknown): unknown {
 /** Editing state for one key: draft, live preview drawn by the renderer, saved as it changes. */
 export function useKeyEditor(target: Ref<KeyRef | null>) {
   const { snapshot, upload, previewUrl, redraws, model } = useEngine()
-  const physicalControl = computed(() => {
-    const kind = model.value?.controls.find(control => control.index === target.value?.index)?.kind.type
-    return kind === 'button' || kind === 'encoder'
-  })
-  const independentControlInputs = computed(() => {
-    const index = target.value?.index
-    return model.value?.id === 'ulanzi.d200x'
-      && index !== undefined
-      && model.value.controls.some(control => control.index === index && control.kind.type === 'encoder')
-  })
+  // Keep the outgoing draft's mode until flush has saved it, even when selection already changed.
+  const independentControlInputs = ref(false)
+  const baseKind = computed(() => model.value?.id === 'ulanzi.d200x'
+    ? model.value.controls.find(control => control.index === target.value?.index)?.kind.type
+    : undefined)
 
   // Plugins draw the keys of the page being edited too, so their previews are live off the dock.
   watch(() => target.value?.page ?? null, (page) => {
@@ -425,13 +421,21 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
 
   function load() {
     clearTimeout(timer)
-    draft.value = stored.value ? draftFromKey(stored.value, physicalControl.value) : null
+    independentControlInputs.value = baseKind.value === 'button' || baseKind.value === 'encoder'
+    draft.value = stored.value
+      ? draftFromKey(stored.value, independentControlInputs.value)
+      : baseKind.value === 'button' ? emptyDraft(snapshot.value!.preferences.new_keys as NewKeyStyle) : null
     known.value = normalized(stored.value, independentControlInputs.value)
     status.value = 'saved'
     error.value = null
   }
 
-  const dirty = computed(() => Boolean(draft.value) && canonical(keyFromDraft(draft.value!, independentControlInputs.value)) !== known.value)
+  const dirty = computed(() => {
+    if (!draft.value || (baseKind.value === 'button' && !stored.value && !draft.value.actions.length)) {
+      return false
+    }
+    return canonical(keyFromDraft(draft.value, independentControlInputs.value)) !== known.value
+  })
   const servers = computed(() => (snapshot.value?.integrations ?? []).map(server => server.id))
   const invalid = computed(() => (draft.value ? keyDraftError(draft.value, servers.value, independentControlInputs.value) : null))
   /** Which state the inspector shows and edits, for a key of two. */
@@ -491,7 +495,7 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
     if (status.value === 'pending' && key && draft.value) {
       // A line drawn on the canvas while this key has changes waiting to be saved.
       known.value = incoming
-      const fresh = draftFromKey(key, physicalControl.value)
+      const fresh = draftFromKey(key, independentControlInputs.value)
       draft.value.main = fresh.main
       draft.value.actions = fresh.actions
       return
@@ -586,7 +590,7 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
 
   function create() {
     draft.value = emptyDraft(snapshot.value!.preferences.new_keys as NewKeyStyle)
-    if (independentControlInputs.value && model.value?.controls.find(control => control.index === target.value?.index)?.kind.type === 'encoder') {
+    if (baseKind.value === 'encoder') {
       const state = draft.value
       state.kind = 'two_states'
       state.second = {
@@ -615,6 +619,9 @@ export function useKeyEditor(target: Ref<KeyRef | null>) {
     status.value = 'saved'
     draft.value = null
     await call(commands.clearKey(key.page, key.index))
+    if (target.value?.page === key.page && target.value.index === key.index && baseKind.value === 'button' && !draft.value) {
+      load()
+    }
   }
 
   /** Runs the saved key as if it had been pressed on the dock. */

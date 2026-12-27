@@ -89,7 +89,11 @@ fn action_reason(reason: &str) -> &'static str {
             tr!("errors.action.pluginSecondState")
         }
         "a key with two states cannot have gestures" => tr!("errors.action.twoStatesGestures"),
-        "buttons only have press and release actions" => tr!("errors.action.buttonInputs"),
+        "buttons only have press actions" => tr!("errors.action.buttonInputs"),
+        "physical controls do not accept double press actions" => {
+            tr!("errors.action.controlDouble")
+        }
+        "physical controls can only preview a press" => tr!("errors.action.controlPreview"),
         "only a simple press can lead to a page of the canvas" => tr!("errors.action.pressPage"),
         "a plugin action only goes in the list of a simple press" => {
             tr!("errors.action.pluginPress")

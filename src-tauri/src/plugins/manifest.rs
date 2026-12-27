@@ -255,21 +255,49 @@ struct ActionTranslation {
     tooltip: Option<String>,
 }
 
+pub(super) const MAX_MANIFEST: u64 = 4 * 1024 * 1024;
+
 impl Manifest {
     pub fn read(dir: &Path) -> io::Result<Self> {
-        let bytes = fs::read(dir.join("manifest.json"))?;
+        let path = dir.join("manifest.json");
+        if path.metadata()?.len() > MAX_MANIFEST {
+            return Err(io::Error::other(tr!("plugins.install.tooLarge")));
+        }
+        let bytes = fs::read(path)?;
         // Some packages are saved with a byte order mark, which serde_json refuses.
         let text = String::from_utf8_lossy(&bytes);
         let text = text.trim_start_matches('\u{feff}');
         serde_json::from_str(text).map_err(io::Error::other)
     }
 
-    pub fn runtime(&self, dir: &Path, protocol: Protocol) -> Runtime {
-        let code = match protocol {
+    fn entry_point(&self, protocol: Protocol) -> &str {
+        match protocol {
             Protocol::Ulanzi => self.code_path.as_str(),
             Protocol::StreamDeck => self.stream_deck_code(),
-        };
-        let path = code.trim().trim_start_matches("./");
+        }
+        .trim()
+        .trim_start_matches("./")
+    }
+
+    pub fn safe_entry_point(&self, dir: &Path, protocol: Protocol) -> bool {
+        let code = self.entry_point(protocol);
+        if code.is_empty() {
+            return true;
+        }
+        if code.starts_with(['/', '\\']) || super::registry::inside(dir, code).is_none() {
+            return false;
+        }
+        // Stream Deck also accepts a Windows executable without its suffix.
+        match self.runtime(dir, protocol) {
+            Runtime::Native(program) if program != dir.join(code) => {
+                super::registry::inside(dir, &format!("{code}.exe")).is_some()
+            }
+            _ => true,
+        }
+    }
+
+    pub fn runtime(&self, dir: &Path, protocol: Protocol) -> Runtime {
+        let path = self.entry_point(protocol);
         if path.is_empty() {
             return Runtime::None;
         }

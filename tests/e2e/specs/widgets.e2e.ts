@@ -9,6 +9,7 @@ import {
   done,
   fill,
   homePage,
+  IMAGES,
   node,
   pngSize,
   saved,
@@ -18,7 +19,7 @@ import {
 } from '../helpers'
 
 const WIDE_KEY = 13
-const PREVIEW = 'aside img[src^="deck://localhost/preview/"]'
+const PREVIEW = `aside img[src^="${IMAGES}/preview/"]`
 
 async function wideLayers(): Promise<LayerConfig[]> {
   return homePage(await state()).keys[WIDE_KEY]!.appearance.layers
@@ -37,12 +38,12 @@ async function toggle(name: string) {
 
 async function keyImage(): Promise<string> {
   const snapshot = await state()
-  return browser.execute(async (page, index) => {
-    const bytes = new Uint8Array(await (await fetch(`deck://localhost/key/${page}/${index}?live=${Date.now()}`)).arrayBuffer())
+  return browser.execute(async (origin, page, index) => {
+    const bytes = new Uint8Array(await (await fetch(`${origin}/key/${page}/${index}?live=${Date.now()}`)).arrayBuffer())
     let binary = ''
     bytes.forEach((b) => { binary += String.fromCharCode(b) })
     return btoa(binary)
-  }, snapshot.home_page, WIDE_KEY)
+  }, IMAGES, snapshot.home_page, WIDE_KEY)
 }
 
 async function keyImageSize() {

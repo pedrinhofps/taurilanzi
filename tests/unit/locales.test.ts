@@ -49,7 +49,12 @@ test('Brazilian system locale tags resolve to the complete UI locale', () => {
   setLocale('pt-BR')
   try {
     expect(t('editor.control.actions')).toBe('Ações do controle')
-    expect(t('editor.control.release')).toBe('Soltar')
+    expect(t('editor.control.press')).toBe('Pressionar')
+    expect(t('editor.control.left')).toBe('Girar à esquerda')
+    expect(t('editor.control.right')).toBe('Girar à direita')
+    for (const table of Object.values(i18n.global.messages.value)) {
+      expect(keys(table)).not.toContain('editor.control.release')
+    }
     expect(t('dock.control.label', { kind: 'Botão', n: 2 })).toBe('Botão 2')
     expect(t('not.a.translation')).toBe('Mensagem indisponível')
   }

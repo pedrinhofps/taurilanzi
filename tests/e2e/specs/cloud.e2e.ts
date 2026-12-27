@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -7,7 +6,7 @@ import { join } from 'node:path'
 import { $, browser, expect } from '@wdio/globals'
 import type { CloudStatus, PluginCatalog } from '../../../src-nuxt/app/ipc/bindings'
 import { FakeCloud, SETTINGS_ID } from '../fake-cloud'
-import { CLOUD_PORT, STORE_PORT, button, clickOn, dialog, engine, menuItem, shot, state } from '../helpers'
+import { zipPlugin, CLOUD_PORT, STORE_PORT, button, clickOn, dialog, engine, menuItem, shot, state } from '../helpers'
 
 const cloud = new FakeCloud(CLOUD_PORT)
 const PLUGIN = 'com.taurilanzi.e2e.counter'
@@ -17,7 +16,7 @@ const PACKAGE = 'com.taurilanzi.e2e.ulanziPlugin'
 function catalogServer() {
   const work = mkdtempSync(join(tmpdir(), 'taurilanzi-cloud-catalog-'))
   cpSync(join(import.meta.dirname, '..', 'fixtures', PACKAGE), join(work, PACKAGE), { recursive: true })
-  execFileSync('/usr/bin/zip', ['-qr', join(work, 'package.zip'), PACKAGE], { cwd: work })
+  zipPlugin(work, join(work, 'package.zip'), PACKAGE)
   const zip = readFileSync(join(work, 'package.zip'))
   rmSync(work, { recursive: true, force: true })
   const base = `http://127.0.0.1:${STORE_PORT}`

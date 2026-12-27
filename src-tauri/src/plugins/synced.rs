@@ -25,11 +25,7 @@ impl PluginInstaller for Plugins {
         )
     }
 
-    fn install(&self, catalog: &str) -> Result<Option<String>, String> {
-        let store = self.store(false).map_err(|err| err.to_string())?;
-        if !store.iter().any(|entry| entry.id == catalog) {
-            return Ok(None);
-        }
-        self.install_from_store(catalog).map(Some)
+    fn install(&self, catalog: &str, expected: &str) -> Result<Option<String>, String> {
+        self.install_store_package(catalog, Some(expected))
     }
 }

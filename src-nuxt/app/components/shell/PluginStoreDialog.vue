@@ -90,7 +90,7 @@ function labels(plugin: { source: string, kind: string | null }) {
 }
 
 const all = computed(() => plugins.value ?? [])
-const shown = computed(() => filterPlugins(all.value, filters, sort.value, labels))
+const shown = computed(() => filterPlugins(all.value, filters, sort.value, labels, locale.value))
 const counts = computed(() => facetCounts(all.value, filters, labels))
 const sources = computed(() => sourcesOf(all.value))
 const kinds = computed(() => kindsOf(all.value))

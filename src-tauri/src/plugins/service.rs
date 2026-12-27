@@ -300,14 +300,21 @@ impl Plugins {
 
     /// Reads the folders again and starts what changed. Plugins that stay are left running.
     pub fn reload(&self) {
+        self.reload_replacing(None);
+    }
+
+    fn reload_replacing(&self, stopped: Option<&str>) {
         // Names and descriptions in the language shown now, which may have changed.
         let fresh = Registry::scan(&self.folder, crate::i18n::current().tag());
         // The hub reads the registry while it holds itself: nothing here holds the registry while
         // it reaches the hub.
         let (gone, changed) = {
             let registry = self.registry.read().unwrap_or_else(PoisonError::into_inner);
-            let same =
-                |a: &Plugin, b: &Plugin| a.dir == b.dir && a.manifest.version == b.manifest.version;
+            let same = |a: &Plugin, b: &Plugin| {
+                stopped != Some(a.manifest.uuid.as_str())
+                    && a.dir == b.dir
+                    && a.manifest.version == b.manifest.version
+            };
             let gone: Vec<String> = registry
                 .plugins()
                 .iter()
@@ -344,11 +351,26 @@ impl Plugins {
     }
 
     pub fn install(&self, source: &Path) -> Result<String, InstallError> {
-        let id = install::install(source, &self.folder)?;
+        self.install_package(source, None)
+    }
+
+    fn install_package(
+        &self,
+        source: &Path,
+        expected: Option<&str>,
+    ) -> Result<String, InstallError> {
+        let mut stopped = None;
+        let result = install::install_checked(source, &self.folder, expected, |id| {
+            self.launcher.stop(id);
+            self.host.drop_plugin(id);
+            stopped = Some(id.to_owned());
+        });
+        // A failed swap restores the backup. Restart it too, even when the version is unchanged.
+        if result.is_ok() || stopped.is_some() {
+            self.reload_replacing(stopped.as_deref());
+        }
+        let id = result?;
         info!("plugin {id} installed");
-        self.launcher.stop(&id);
-        self.host.drop_plugin(&id);
-        self.reload();
         Ok(id)
     }
 
@@ -393,21 +415,31 @@ impl Plugins {
 
     /// Installs, or updates, a plugin of a store. Returns its id.
     pub fn install_from_store(&self, id: &str) -> Result<String, String> {
+        self.install_store_package(id, None)?
+            .ok_or_else(|| CatalogError::Unknown.to_string())
+    }
+
+    pub(super) fn install_store_package(
+        &self,
+        id: &str,
+        expected: Option<&str>,
+    ) -> Result<Option<String>, String> {
+        let store = self.store(false).map_err(|err| err.to_string())?;
+        let Some(entry) = store.into_iter().find(|entry| entry.id == id) else {
+            return Ok(None);
+        };
+        let expected = expected.or_else(|| entry.installed.as_ref().map(|_| entry.plugin.as_str()));
         let zip = self
             .catalog
             .download(id, crate::i18n::current().tag(), &std::env::temp_dir())
             .map_err(|err| err.to_string())?;
-        let installed = self.install(&zip).map_err(|err| err.to_string());
+        let installed = self
+            .install_package(&zip, expected)
+            .map_err(|err| err.to_string());
         let _ = std::fs::remove_file(&zip);
-        if let Ok(plugin) = &installed
-            && let Some(entry) = self
-                .store(false)
-                .ok()
-                .and_then(|store| store.into_iter().find(|entry| entry.id == id))
-        {
-            self.pages.set(plugin, entry.source_url);
-        }
-        installed
+        let plugin = installed?;
+        self.pages.set(&plugin, entry.source_url);
+        Ok(Some(plugin))
     }
 
     pub fn store_image(&self, url: &str) -> Option<crate::render::ImageData> {

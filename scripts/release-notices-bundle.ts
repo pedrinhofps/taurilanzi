@@ -90,7 +90,9 @@ export async function writeReleaseNotices(root: string, target: string) {
     'For MPL-2.0 registry crates, the listed crate archives contain the Source Code Form for that exact version.',
     'Inter (embedded renderer fonts)\n\n' + await Bun.file(join(tauri, 'assets', 'fonts', 'inter', 'OFL.txt')).text(),
   ]
-  const python = pythonNotices.targets[target as keyof typeof pythonNotices.targets]
+  // The bundled CPython distribution is MSVC even when the app uses MinGW.
+  const pythonTarget = target === 'x86_64-pc-windows-gnu' ? 'x86_64-pc-windows-msvc' : target
+  const python = pythonNotices.targets[pythonTarget as keyof typeof pythonNotices.targets]
   if (!python || pythonNotices.version !== pythonRuntime.version || pythonNotices.release !== pythonRuntime.release) {
     throw new Error(`Review native Python redistribution notices for ${target} and the pinned runtime`)
   }
@@ -107,7 +109,7 @@ export async function writeReleaseNotices(root: string, target: string) {
     return `${file}\n\n${license}`
   }))
   sections.push([
-    `Native component notices for CPython ${pythonNotices.version} (${target}, upstream inventory before trimming)`,
+    `Native component notices for CPython ${pythonNotices.version} (${pythonTarget}, upstream inventory before trimming)`,
     ...pythonSources,
     ...pythonTexts,
   ].join('\n\n'))

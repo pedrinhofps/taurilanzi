@@ -8,7 +8,7 @@ import { KEY_DRAFT, KEY_TARGET } from '~/lib/actions/key-draft'
 import { applyType, hasTypeSettings } from '~/lib/key-kinds'
 import type { Gesture } from '~/types/engine'
 import PhysicalControlFace from '~/components/dock/PhysicalControlFace.vue'
-import { isWide, keyAspect, keyRadius, keySize } from '~/lib/dock'
+import { hasControlActions, isWide, keyAspect, keyRadius, keySize } from '~/lib/dock'
 
 /** How wide the preview of a square key is, and the widest any preview goes, in rem. */
 const PREVIEW_REM = 7
@@ -136,6 +136,7 @@ const GESTURES: { gesture: Gesture, label: string }[] = [
 
 const canTry = computed(() => {
   const key = stored.value
+  if (physical.value) return Boolean(key?.actions.length)
   const rotates = key && key.appearance.layers.filter(layer => layer.type === 'widget').length > 1
   return Boolean(key && (key.actions.length || key.double_press.length || key.long_press.length || key.second_state || rotates))
 })
@@ -241,10 +242,6 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
                 <p class="text-xs font-medium">{{ t('editor.control.press') }}</p>
                 <ActionList v-model="draft.actions" :page="props.target.page" :plugin-controller="physicalController" :empty="t('actions.list.empty')" />
               </div>
-              <div class="flex flex-col gap-2" data-control-event="release">
-                <p class="text-xs font-medium">{{ t('editor.control.release') }}</p>
-                <ActionList v-model="draft.doublePress" :page="props.target.page" :no-lines="true" :plugin-controller="physicalController" :empty="t('actions.list.empty')" />
-              </div>
               <template v-if="physicalKind === 'encoder'">
                 <div class="flex flex-col gap-2" data-control-event="left">
                   <p class="text-xs font-medium">{{ t('editor.control.left') }}</p>
@@ -334,7 +331,7 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
               {{ t('editor.inspector.saving') }}
             </template>
           </p>
-          <DropdownMenu v-if="stored && (stored.double_press.length || stored.long_press.length)">
+          <DropdownMenu v-if="!physical && stored && (stored.double_press.length || stored.long_press.length)">
             <DropdownMenuTrigger as-child>
               <Button variant="outline" size="icon" :aria-label="t('editor.inspector.tryKey')" :title="t('editor.inspector.tryGesture')">
                 <Play />
@@ -352,7 +349,7 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
             </DropdownMenuContent>
           </DropdownMenu>
           <Button
-            v-else-if="stored"
+            v-else-if="stored && (!physical || canTry)"
             variant="outline"
             size="icon"
             :disabled="dirty || !canTry"
@@ -362,7 +359,7 @@ const thumbnails = computed(() => (draft.value?.second && props.target ? [draft.
           >
             <Play />
           </Button>
-          <Button v-if="stored" variant="outline" size="icon" :aria-label="t('editor.inspector.clearKey')" @click="clear">
+          <Button v-if="stored && (!physical || hasControlActions(stored, physicalKind === 'encoder'))" variant="outline" size="icon" :aria-label="t('editor.inspector.clearKey')" @click="clear">
             <Trash2 />
           </Button>
         </div>

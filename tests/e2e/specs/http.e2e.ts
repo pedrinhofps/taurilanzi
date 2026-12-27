@@ -8,6 +8,7 @@ import {
   clickOn,
   fill,
   homePage,
+  keyImage,
   newKey,
   saved,
   shot,
@@ -40,14 +41,6 @@ function echoServer() {
 
 async function storedKey(index: number) {
   return homePage(await state()).keys[index]
-}
-
-async function keyImage(index: number) {
-  const snapshot = await state()
-  return await browser.execute(async (page, index) => {
-    const bytes = new Uint8Array(await (await fetch(`deck://localhost/key/${page}/${index}?t=${Date.now()}`)).arrayBuffer())
-    return bytes.join(',')
-  }, snapshot.home_page, index)
 }
 
 describe('the HTTP request action', () => {

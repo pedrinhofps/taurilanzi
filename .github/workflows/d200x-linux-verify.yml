@@ -1,0 +1,92 @@
+name: Linux release checks
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        description: Verification to run
+        options: [all, arch, checks, e2e]
+        default: all
+permissions:
+  contents: read
+env:
+  TAURILANZI_NO_DOCK: "1"
+  NUXT_TELEMETRY_DISABLED: "1"
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  RUSTUP_TOOLCHAIN: "1.100.1"
+jobs:
+  arch:
+    if: inputs.task == 'all' || inputs.task == 'arch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
+      - name: Build from the clean commit in Arch Linux
+        run: |
+          mkdir "$RUNNER_TEMP/packages"
+          docker run --rm -v "$PWD:/input:ro" -v "$RUNNER_TEMP/packages:/output" \
+            -v "$(command -v bun):/opt/bun:ro" -e BUILDER_UID="$(id -u)" \
+            -e RUSTUP_TOOLCHAIN -e TAURILANZI_NO_DOCK -e NUXT_TELEMETRY_DISABLED \
+            archlinux@sha256:9ab5aada7a50a0605f5ec839d8f8ea9213b64739cc9a0e4785d63f3b076eff28 \
+            bash /input/packaging/arch/build-clean.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-arch
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+  verify:
+    if: inputs.task != 'arch'
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(inputs.task == 'all' && '["checks","e2e"]' || format('["{0}"]', inputs.task)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
+      - name: Set up isolated tests
+        run: |
+          echo "TAURILANZI_DATA_DIR=$(mktemp -d)" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev libudev-dev libxdo-dev libasound2-dev libxkbcommon-dev \
+            dbus-x11 xvfb xauth openbox
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -c rustfmt,clippy
+          bun install --frozen-lockfile --ignore-scripts
+          bun run postinstall
+      - name: UI and engine checks
+        if: matrix.task == 'checks'
+        run: |
+          bun run test
+          bun run typecheck
+          bun x tsc --noEmit -p tests/e2e/tsconfig.json
+          mkdir -p src-nuxt/.output/public
+          cd src-tauri
+          cargo fmt --all -- --check
+          cargo test --locked
+          cargo clippy --locked --all-targets -- -D warnings
+          git diff --exit-code ../src-nuxt/app/ipc/bindings.ts
+      - name: Complete WebKit end-to-end tests
+        if: matrix.task == 'e2e'
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash -ec '
+            openbox >/dev/null 2>&1 &
+            bun run e2e
+          '

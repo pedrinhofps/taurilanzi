@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { $, $$, browser, expect } from '@wdio/globals'
@@ -18,6 +20,32 @@ import {
 } from '../helpers'
 
 const PASSWORD = 'secreto-e2e'
+
+/** Read only the synthetic server in this test's isolated directory. */
+function storedPassword(server: string) {
+  const file = join(process.env.TAURILANZI_E2E_DATA!, 'secrets.json')
+  let json = readFileSync(file, 'utf8')
+  if (process.platform === 'win32') {
+    expect(json.includes(PASSWORD)).toBe(false)
+    const [version, body, checksum, ...extra] = (JSON.parse(json) as string).split(':')
+    expect(version).toBe('dp1')
+    expect(extra).toHaveLength(0)
+    expect(createHash('sha256').update(Buffer.from(body!, 'base64')).digest('hex')).toBe(checksum)
+    // Independently check the current-user DPAPI round trip without printing test data.
+    const shell = join(process.env.SystemRoot!, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    json = execFileSync(shell, ['-NoProfile', '-NonInteractive', '-Command', [
+      "$ErrorActionPreference = 'Stop'",
+      'Add-Type -AssemblyName System.Security',
+      '$blob = [Convert]::FromBase64String([Console]::In.ReadToEnd())',
+      '$plain = [Security.Cryptography.ProtectedData]::Unprotect($blob, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)',
+      '[Console]::Out.Write([Text.Encoding]::UTF8.GetString($plain))',
+    ].join('; ')], { input: body, encoding: 'utf8', windowsHide: true })
+  }
+  else {
+    expect(statSync(file).mode & 0o777).toBe(0o600)
+  }
+  return JSON.parse(json)[`obs:${server}`]
+}
 
 async function emptyKeys(count: number) {
   const home = homePage(await state())
@@ -105,15 +133,13 @@ describe('OBS', () => {
     await button('Guardar', edit).click()
     await until(async () => Boolean((await state()).obs[server]?.password_set), 'the password was not stored')
     const data = process.env.TAURILANZI_E2E_DATA!
-    expect(readFileSync(join(data, 'secrets.json'), 'utf8')).toContain(PASSWORD)
-    if (process.platform !== 'win32') {
-      expect(statSync(join(data, 'secrets.json')).mode & 0o777).toBe(0o600)
-    }
+    expect(storedPassword(server)).toBe(PASSWORD)
     expect(readFileSync(join(data, 'config.json'), 'utf8')).not.toContain(PASSWORD)
     await shot('obs-settings')
 
     await button('Borrar la contraseña o el token', edit).click()
     await until(async () => !(await state()).obs[server]?.password_set, 'the password was not removed')
+    expect(storedPassword(server)).toBeUndefined()
     await button('Cerrar', edit).click()
   })
 })

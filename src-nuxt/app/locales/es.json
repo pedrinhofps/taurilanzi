@@ -1070,7 +1070,6 @@
       "configure": "Configurar acciones del control",
       "actions": "Acciones del control",
       "press": "Al presionar",
-      "release": "Al soltar",
       "left": "Girar a la izquierda",
       "right": "Girar a la derecha",
       "addRight": "Añadir acciones al giro derecho"

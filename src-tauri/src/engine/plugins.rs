@@ -2,7 +2,7 @@
 //! their presses, drawing what the plugin sends and keeping the settings it saves.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 use log::warn;
@@ -150,11 +150,31 @@ fn plugin_binding(action: &Action) -> Option<(&str, Uuid, &Value)> {
 }
 
 pub(super) fn plugin_bindings(key: &Key) -> impl Iterator<Item = (&str, Uuid, &Value)> {
-    key.all_actions().filter_map(plugin_binding)
+    // LCD double presses cannot contain plugins. On the base this list is dormant RC1 data.
+    key.actions
+        .iter()
+        .chain(&key.long_press)
+        .chain(key.second_state.iter().flat_map(|state| &state.actions))
+        .filter_map(plugin_binding)
 }
 
-/// A Keypad action on a physical event is one complete activation. Each event can target a
-/// different instance, so a hardware release cannot be used to close a synthetic press.
+/// The session and the ordered action list share ownership until down has been sent.
+/// Even a release during an earlier delay then produces exactly one up, after down.
+pub(super) type ControlPress = Arc<OnceLock<PluginRelease>>;
+
+pub(super) struct PluginRelease {
+    pub host: PluginHost,
+    pub plugin: String,
+    pub events: Vec<Value>,
+}
+
+impl Drop for PluginRelease {
+    fn drop(&mut self) {
+        self.host.to_main_events(&self.plugin, &self.events);
+    }
+}
+
+/// A rotation has no matching up. Only that input needs an immediate complete Keypad tap.
 pub(super) fn physical_plugin_events(
     input: ControlInputKind,
     instance: &Instance,
@@ -178,10 +198,14 @@ pub(super) fn physical_plugin_events(
         };
         return vec![event(cmd, instance, fields)];
     }
-    let mut messages = vec![
-        event("keydown", instance, fields.clone()),
-        event("keyup", instance, fields.clone()),
-    ];
+    if input == ControlInputKind::Release {
+        return vec![event("keyup", instance, fields)];
+    }
+    let mut messages = vec![event("keydown", instance, fields.clone())];
+    if input != ControlInputKind::Press {
+        messages.push(event("keyup", instance, fields.clone()));
+    }
+    // Ulanzi uses run for the action itself. Stream Deck already acts on the edges.
     if !stream_deck {
         messages.push(event("run", instance, fields));
     }
@@ -1134,7 +1158,8 @@ impl Engine {
             .and_then(|page| page.keys.get(&slot.index));
         let previous_ids: HashSet<_> = previous
             .into_iter()
-            .flat_map(plugin_bindings)
+            .flat_map(Key::all_actions)
+            .filter_map(plugin_binding)
             .map(|(_, id, _)| id)
             .collect();
 
@@ -1871,34 +1896,178 @@ mod tests {
     }
 
     #[test]
-    fn physical_release_plugin_is_announced_and_keeps_its_own_settings() {
+    fn dormant_release_survives_edit_clear_and_reload_without_plugin_activation() {
         let pressed = Uuid::new_v4();
         let released = Uuid::new_v4();
         let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
         setup.engine.config.devices[0].model = "ulanzi.d200x".into();
         let mut key = plugin_key(pressed, json!({ "event": "press" }));
         key.double_press = plugin_key(released, json!({ "event": "release" })).actions;
-        setup.engine.set_key(setup.home, 15, Some(key)).unwrap();
+        let legacy = key.double_press.clone();
+        assert!(
+            setup
+                .engine
+                .set_key(setup.home, 15, Some(key.clone()))
+                .is_err()
+        );
+        setup.engine.config.profiles[0].pages[0]
+            .keys
+            .insert(15, key);
+        setup.engine.sync_plugins();
+        assert!(
+            setup
+                .engine
+                .plugin_instance(&released.to_string())
+                .is_none()
+        );
+        assert!(
+            !setup
+                .engine
+                .plugin_keys
+                .visible
+                .contains_key(&released.to_string())
+        );
+        assert!(
+            setup
+                .engine
+                .set_plugin_settings(released, json!({ "edited": true }))
+                .is_err()
+        );
+        assert!(
+            setup
+                .engine
+                .press_key(setup.home, 15, crate::engine::Gesture::DoublePress)
+                .is_err()
+        );
+        for edit in [Some(plugin_key(pressed, Value::Null)), None] {
+            setup.engine.set_key(setup.home, 15, edit).unwrap();
+            let saved = setup.engine.store.load().unwrap().unwrap();
+            let saved = &saved.profiles[0].pages[0].keys[&15];
+            assert_eq!(saved.double_press, legacy);
+            assert!(plugin_bindings(saved).all(|(_, id, _)| id != released));
+        }
+        assert!(
+            setup.engine.config.profiles[0].pages[0].keys[&15]
+                .actions
+                .is_empty()
+        );
+    }
 
-        let (_, settings, dock) = setup.engine.plugin_instance(&released.to_string()).unwrap();
-        assert_eq!(dock.controller, "Keypad");
-        assert_eq!(settings["event"], "release");
-        setup
-            .engine
-            .set_plugin_settings(released, json!({ "edited": true }))
-            .unwrap();
-        let saved = &setup.engine.config.profiles[0]
-            .page(setup.home)
-            .unwrap()
-            .keys[&15];
-        assert_eq!(plugin_action(saved).unwrap().2["event"], "press");
-        assert_eq!(plugin_bindings(saved).nth(1).unwrap().2["edited"], true);
-        let round_trip: Key = serde_json::from_value(serde_json::to_value(saved).unwrap()).unwrap();
-        assert_eq!(round_trip, *saved);
+    fn connect_base(setup: &mut Setup) -> crate::driver::ConnectionId {
+        let model = crate::driver::model(crate::driver::D200X_MODEL).unwrap();
+        let [attached, connected] = crate::driver::plugged(model, "test-base", false);
+        let connection = attached.connection;
+        setup.engine.on_dock(attached);
+        setup.engine.on_dock(connected);
+        connection
     }
 
     #[test]
-    fn encoder_commands_keep_direction_and_keypad_commands_form_a_complete_activation() {
+    fn physical_up_targets_the_original_keypad_even_after_a_page_change() {
+        use crate::driver::{DockEvent, Event};
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        let connection = connect_base(&mut setup);
+        let mut main = setup.main();
+        let pressed = Uuid::new_v4();
+        let mut old = plugin_key(pressed, json!({ "step": 2 }));
+        old.double_press = plugin_key(Uuid::new_v4(), Value::Null).actions;
+        setup.engine.config.profiles[0].pages[0]
+            .keys
+            .insert(15, old);
+        setup.engine.config.profiles[0].pages[1]
+            .keys
+            .insert(15, plugin_key(Uuid::new_v4(), Value::Null));
+        let input = |kind| DockEvent {
+            connection,
+            event: Event::ControlInput { index: 15, kind },
+        };
+        setup.engine.on_dock(input(ControlInputKind::Release));
+        setup.engine.on_dock(input(ControlInputKind::Press));
+        setup.engine.on_dock(input(ControlInputKind::Press));
+        let down = drain(&mut main);
+        assert_eq!(down.len(), 2);
+        assert_eq!(down[0]["cmd"], "keydown");
+        assert_eq!(down[1]["cmd"], "run");
+        assert!(down.iter().all(|m| m["actionid"] == pressed.to_string()));
+        setup.engine.show_page(setup.other).unwrap();
+        setup.engine.on_dock(input(ControlInputKind::Release));
+        setup.engine.on_dock(input(ControlInputKind::Release));
+        let up = drain(&mut main);
+        assert_eq!(up.len(), 1);
+        assert_eq!(up[0]["cmd"], "keyup");
+        assert_eq!(up[0]["actionid"], pressed.to_string());
+        assert_eq!(up[0]["param"]["step"], 2);
+    }
+
+    #[test]
+    fn release_during_a_delay_finishes_the_original_press_in_order() {
+        use crate::driver::{DockEvent, Event};
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        let connection = connect_base(&mut setup);
+        let mut main = setup.main();
+        let id = Uuid::new_v4();
+        let mut key = plugin_key(id, Value::Null);
+        key.actions.insert(0, Action::Delay { ms: 30 });
+        setup.engine.config.profiles[0].pages[0]
+            .keys
+            .insert(16, key);
+        for kind in [ControlInputKind::Press, ControlInputKind::Release] {
+            setup.engine.on_dock(DockEvent {
+                connection,
+                event: Event::ControlInput { index: 16, kind },
+            });
+        }
+        for expected in ["keydown", "run", "keyup"] {
+            let message = next(&mut main);
+            assert_eq!(message["cmd"], expected);
+            assert_eq!(message["actionid"], id.to_string());
+        }
+        assert!(drain(&mut main).is_empty());
+    }
+
+    #[test]
+    fn stream_deck_receives_one_pair_per_hold_and_disconnect_releases_the_encoder() {
+        use crate::driver::{DockEvent, Event};
+        let mut setup = setup(Uuid::new_v4(), Uuid::new_v4());
+        let connection = connect_base(&mut setup);
+        let mut main = connect(setup.port);
+        send(
+            &mut main,
+            json!({ "event": "registerPlugin", "uuid": "com.taurilanzi.streamdock" }),
+        );
+        setup.wait(|input| matches!(input, PluginInput::MainConnected { .. }));
+        assert_eq!(next(&mut main)["event"], "deviceDidConnect");
+        let id = Uuid::new_v4();
+        let mut placed = plugin_key(id, Value::Null);
+        if let Action::Plugin { action, .. } = &mut placed.actions[0] {
+            *action = STREAM_DECK_ACTION.into();
+        }
+        setup.engine.set_key(setup.home, 17, Some(placed)).unwrap();
+        let input = |kind| DockEvent {
+            connection,
+            event: Event::ControlInput { index: 17, kind },
+        };
+        for end in [
+            input(ControlInputKind::Release),
+            DockEvent {
+                connection,
+                event: Event::Disconnected,
+            },
+        ] {
+            setup.engine.on_dock(input(ControlInputKind::Press));
+            setup.engine.on_dock(input(ControlInputKind::Press));
+            let down = next(&mut main);
+            assert_eq!(down["event"], "keyDown");
+            assert_eq!(down["context"], id.to_string());
+            setup.engine.on_dock(end);
+            let up = next(&mut main);
+            assert_eq!(up["event"], "keyUp");
+            assert_eq!(up["context"], down["context"]);
+        }
+    }
+
+    #[test]
+    fn encoder_commands_keep_direction_and_only_rotations_synthesize_a_keypad_tap() {
         let instance = at(0, Uuid::new_v4());
         let encoder = KeyDock {
             controller: "Encoder",
@@ -1918,6 +2087,14 @@ mod tests {
             assert_eq!(events[0]["actionid"], instance.actionid);
         }
         let fields = key_fields(&json!({}), &on_d200(0));
+        for (input, cmd) in [
+            (ControlInputKind::Press, "keydown"),
+            (ControlInputKind::Release, "keyup"),
+        ] {
+            let events = physical_plugin_events(input, &instance, fields.clone(), "Keypad", true);
+            assert_eq!(events.len(), 1);
+            assert_eq!(events[0]["cmd"], cmd);
+        }
         let events = physical_plugin_events(
             ControlInputKind::TurnRight,
             &instance,
@@ -2158,16 +2335,15 @@ mod tests {
         if let Action::Plugin { resources, .. } = &mut saved.double_press[0] {
             *resources = json!({ "sound": "release.wav" });
         }
-        setup
-            .engine
-            .set_key(setup.home, 17, Some(saved.clone()))
-            .unwrap();
+        setup.engine.config.profiles[0].pages[0]
+            .keys
+            .insert(17, saved.clone());
 
         saved.actions = plugin_key(id, json!({ "press": true })).actions;
         saved.double_press = plugin_key(id, json!({ "stale": true })).actions;
         setup.engine.set_key(setup.home, 17, Some(saved)).unwrap();
         let page = setup.engine.config.profiles[0].page(setup.home).unwrap();
-        let mut placements = plugin_bindings(&page.keys[&17]);
+        let mut placements = page.keys[&17].all_actions().filter_map(plugin_binding);
         let (_, press, settings) = placements.next().unwrap();
         assert_ne!(press, id);
         assert_eq!(settings, &json!({ "press": true }));

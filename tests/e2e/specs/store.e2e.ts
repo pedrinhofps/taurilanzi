@@ -1,11 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { $, $$, browser, expect } from '@wdio/globals'
 import type { PluginCatalog } from '../../../src-nuxt/app/ipc/bindings'
-import { STORE_PORT, button, engine, menuItem, shot } from '../helpers'
+import { zipPlugin, STORE_PORT, button, engine, menuItem, shot } from '../helpers'
 
 const PLUGIN = 'com.taurilanzi.e2e.counter'
 const FOLDER = 'com.taurilanzi.e2e.ulanziPlugin'
@@ -27,7 +26,7 @@ function packageOf(folder: string, version: string, work: string) {
   const manifest = join(dir, folder, 'manifest.json')
   writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('"Version": "1.0.0"', `"Version": "${version}"`))
   const zip = join(work, `${folder}-${version}.zip`)
-  execFileSync('/usr/bin/zip', ['-qr', zip, folder], { cwd: dir })
+  zipPlugin(dir, zip, folder)
   return readFileSync(zip)
 }
 
@@ -41,7 +40,7 @@ function streamDeckPackage(id: string, work: string) {
     writeFileSync(path, readFileSync(path, 'utf8').replaceAll(STREAM_DOCK, id))
   }
   const zip = join(work, `${id}.zip`)
-  execFileSync('/usr/bin/zip', ['-qr', zip, folder], { cwd: dir })
+  zipPlugin(dir, zip, folder)
   return readFileSync(zip)
 }
 
@@ -102,7 +101,7 @@ describe('plugins of the stores', () => {
         version: '2.0.0',
         description: 'Downloads from anywhere.',
         deviceTypes: ['deck', 'dial'],
-        platforms: ['mac', 'linux'],
+        platforms: ['mac', 'linux', 'windows'],
         downloads: 5,
         downloadUrl: 'https://downloads.example.com/risky.zip',
         security: { status: 'findings', high: 2 },
@@ -111,7 +110,7 @@ describe('plugins of the stores', () => {
         id: 'com.taurilanzi.windows.ulanziPlugin',
         name: 'Only Windows',
         version: '1.0.0',
-        platforms: ['windows'],
+        platforms: process.platform === 'win32' ? ['mac'] : ['windows'],
         downloadUrl: `${BASE}/package.zip`,
       },
       {
@@ -390,6 +389,7 @@ describe('plugins of the stores', () => {
     await shot('store-update')
     await button('Actualizar a 1.1.0', plugin).click()
     await browser.waitUntil(async () => (await installed(PLUGIN))?.version === '1.1.0', { timeout: 20_000, timeoutMsg: 'the plugin was not updated' })
+    await browser.waitUntil(async () => (await installed(PLUGIN))?.connected === true, { timeoutMsg: 'the updated plugin did not reconnect' })
     await button('Actualizar a 1.1.0', plugin).waitForExist({ reverse: true })
     await browser.keys('Escape')
   })

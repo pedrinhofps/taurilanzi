@@ -14,8 +14,22 @@ async def main(address: str, port: str) -> None:
         await socket.send(json.dumps({"code": 0, "cmd": "connected", "uuid": PLUGIN}))
         version = ".".join(map(str, sys.version_info[:2]))
         await socket.send(json.dumps({"cmd": "logMessage", "uuid": PLUGIN, "key": "", "actionid": "", "message": f"python {version}", "level": "info"}))
-        async for _ in socket:
-            pass
+        received = {}
+        async for text in socket:
+            message = json.loads(text)
+            if "code" in message or message.get("cmd") not in ("keydown", "run", "keyup"):
+                continue
+            placement = message["actionid"]
+            events = received.setdefault(placement, [])
+            events.append(message["cmd"])
+            if message["cmd"] == "keyup":
+                await socket.send(json.dumps({
+                    "cmd": "setSettings",
+                    "uuid": message["uuid"],
+                    "key": message["key"],
+                    "actionid": placement,
+                    "settings": {"events": events},
+                }))
 
 
 asyncio.run(main(*sys.argv[1:3]))

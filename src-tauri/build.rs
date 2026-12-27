@@ -94,7 +94,7 @@ fn main() {
 /// (STATUS_ENTRYPOINT_NOT_FOUND); the linker puts it in every program instead.
 fn embed_windows_manifest() {
     let target = |name: &str| std::env::var(name).unwrap_or_default();
-    if target("CARGO_CFG_TARGET_OS") != "windows" || target("CARGO_CFG_TARGET_ENV") != "msvc" {
+    if target("CARGO_CFG_TARGET_OS") != "windows" {
         return;
     }
     let manifest = std::path::Path::new(&target("CARGO_MANIFEST_DIR"))
@@ -102,6 +102,26 @@ fn embed_windows_manifest() {
         .join("windows")
         .join("app.manifest");
     println!("cargo:rerun-if-changed=packaging/windows/app.manifest");
+    if target("CARGO_CFG_TARGET_ENV") == "gnu" {
+        // The same v6 controls are needed in GNU test executables and the NSIS payload.
+        let out = std::path::PathBuf::from(target("OUT_DIR"));
+        let script = out.join("controls.rc");
+        let object = out.join("controls.o");
+        std::fs::write(&script, r#"1 24 "app.manifest""#).expect("write manifest resource");
+        let tool = std::env::var("WINDRES").unwrap_or_else(|_| "windres".into());
+        let status = std::process::Command::new(tool)
+            .arg("-I")
+            .arg(manifest.parent().expect("manifest directory"))
+            .arg("-i")
+            .arg(script)
+            .args(["-O", "coff", "-o"])
+            .arg(&object)
+            .status()
+            .expect("start windres");
+        assert!(status.success(), "compile Windows manifest");
+        println!("cargo:rustc-link-arg={}", object.display());
+        return;
+    }
     println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
     println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
 }

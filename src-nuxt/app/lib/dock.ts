@@ -1,4 +1,5 @@
-import type { Control, DeviceModel } from '~/types/engine'
+import type { DeepReadonly } from 'vue'
+import type { Control, DeviceModel, Key } from '~/types/engine'
 
 /** A key at least this much wider than tall is a wide key. */
 const WIDE = 1.6
@@ -11,6 +12,11 @@ export function keySize(model: DeviceModel | null, index: number) {
 
 export function hasScreen(control: Control) {
   return control.kind.type === 'key'
+}
+
+/** RC1 release lists are retained in storage and never light the configured indicator. */
+export function hasControlActions(key: DeepReadonly<Key> | null | undefined, encoder: boolean) {
+  return Boolean(key && (key.actions.length || (encoder && (key.long_press.length || key.second_state?.actions.length))))
 }
 
 /** Width over height of the key on `index`. */

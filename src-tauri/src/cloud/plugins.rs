@@ -18,7 +18,7 @@ pub trait PluginInstaller: Send + Sync {
     fn catalog_of(&self, plugin: &str) -> Option<Option<String>>;
     /// Installs a package of the community catalog and answers the id of its plugin; `None`
     /// when the catalog has no such package that runs here.
-    fn install(&self, catalog: &str) -> Result<Option<String>, String>;
+    fn install(&self, catalog: &str, expected: &str) -> Result<Option<String>, String>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -87,7 +87,7 @@ pub fn reconcile(
         }
         let reason = match &plugin.catalog {
             None => Some(MissingReason::FromFile),
-            Some(catalog) => match installer.install(catalog) {
+            Some(catalog) => match installer.install(catalog, id) {
                 Ok(Some(got)) if got == *id => {
                     log::info!("plugin {id} installed, as another computer has it");
                     None
@@ -147,7 +147,7 @@ mod tests {
             })
         }
 
-        fn install(&self, catalog: &str) -> Result<Option<String>, String> {
+        fn install(&self, catalog: &str, _expected: &str) -> Result<Option<String>, String> {
             if self.fails.iter().any(|f| f == catalog) {
                 return Err("no network".into());
             }

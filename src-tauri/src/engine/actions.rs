@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use super::commands::{CommandError, Input, KeySlot};
 use super::gestures::Gesture;
+use super::plugins::{ControlPress, PluginRelease, physical_plugin_events};
 use super::runtime::Engine;
 use crate::actions;
 use crate::config::{Action, AssetStore, Config, Integration, Key, Profile, rules};
@@ -20,7 +21,7 @@ impl Engine {
     /// On a thread of their own, because opening apps or waiting takes time. Steps that move the
     /// dock come back to the engine as inputs, so they still happen in the order of the list.
     pub(super) fn run_actions(&self, list: Vec<Action>, slot: KeySlot) {
-        self.run_input_actions(list, slot, None);
+        self.run_input_actions(list, slot, None, None);
     }
 
     pub(super) fn run_input_actions(
@@ -28,6 +29,7 @@ impl Engine {
         list: Vec<Action>,
         slot: KeySlot,
         input: Option<ControlInputKind>,
+        mut press: Option<ControlPress>,
     ) {
         if list.is_empty() {
             return;
@@ -53,7 +55,12 @@ impl Engine {
                 _ => None,
             })
             .collect();
-        thread::spawn(move || {
+        // Dispatch single plugin inputs in report order. Native shortcuts and lists with
+        // potentially blocking steps still run off the engine thread.
+        let direct = input.is_some()
+            && matches!(list.as_slice(),
+            [Action::Plugin { action, settings, .. }] if plugins.as_ref().is_some_and(|host| host.shortcut(action, settings).is_none()));
+        let run = move || {
             for action in list {
                 if let Action::Plugin {
                     action,
@@ -74,14 +81,24 @@ impl Engine {
                         let fields = key_fields(&settings_object(settings), dock);
                         let plugin = host.plugin_id(action);
                         if let Some(input) = input {
-                            let events = super::plugins::physical_plugin_events(
-                                input,
-                                instance,
-                                fields,
-                                dock.controller,
-                                host.stream_deck(action),
-                            );
-                            host.to_main_events(&plugin, &events);
+                            let events = |kind| {
+                                physical_plugin_events(
+                                    kind,
+                                    instance,
+                                    fields.clone(),
+                                    dock.controller,
+                                    host.stream_deck(action),
+                                )
+                            };
+                            if host.to_main_events(&plugin, &events(input))
+                                && let Some(held) = press.take()
+                            {
+                                held.get_or_init(|| PluginRelease {
+                                    host: host.clone(),
+                                    plugin,
+                                    events: events(ControlInputKind::Release),
+                                });
+                            }
                         } else {
                             host.to_main(&plugin, &event("run", instance, fields));
                         }
@@ -109,7 +126,12 @@ impl Engine {
                     }
                 }
             }
-        });
+        };
+        if direct {
+            run();
+        } else {
+            thread::spawn(run);
+        }
     }
 
     /// Does what a gesture on a key does, as if it happened on the dock, from any page.
@@ -126,6 +148,27 @@ impl Engine {
             .keys;
         if !page_keys.contains_key(&index) {
             return Err(CommandError::InvalidKey(index));
+        }
+        let device = self.owner(page)?.device;
+        self.check_index(device, index)?;
+        if self
+            .model_of(device)
+            .and_then(|m| m.base_control(index))
+            .is_some()
+        {
+            // UI previews and MCP presses are taps. They never toggle the encoder's right turn.
+            if gesture != Gesture::Press {
+                return Err(CommandError::InvalidActions(
+                    "physical controls can only preview a press",
+                ));
+            }
+            self.run_input_actions(
+                page_keys[&index].actions.clone(),
+                KeySlot { page, index },
+                Some(ControlInputKind::Press),
+                Some(ControlPress::default()),
+            );
+            return Ok(());
         }
         self.perform(page, index, gesture);
         Ok(())
@@ -240,7 +283,7 @@ fn check_key_lists(
         && (!key.long_press.is_empty() || key.second_state.is_some())
     {
         return Err(CommandError::InvalidActions(
-            "buttons only have press and release actions",
+            "buttons only have press actions",
         ));
     }
     let others = [&key.double_press, &key.long_press]

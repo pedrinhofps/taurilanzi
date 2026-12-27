@@ -119,10 +119,11 @@ export function popularity(plugins: readonly Plugin[]) {
 }
 
 /** The plugins every filter lets through, in the order asked for. */
-export function filterPlugins<T extends Plugin>(plugins: readonly T[], filters: StoreFilters, sort: StoreSort, labels?: Labels): T[] {
+export function filterPlugins<T extends Plugin>(plugins: readonly T[], filters: StoreFilters, sort: StoreSort, labels?: Labels, locale?: string): T[] {
   const kept = plugins.filter(p => matches(p, filters, labels))
   const popular = popularity(plugins)
-  const byName = (a: T, b: T) => a.name.localeCompare(b.name)
+  const collator = new Intl.Collator(locale)
+  const byName = (a: T, b: T) => collator.compare(a.name, b.name)
   const byPopularity = (a: T, b: T) => (popular.get(b.id) ?? 0) - (popular.get(a.id) ?? 0) || byName(a, b)
   switch (sort) {
     case 'name':

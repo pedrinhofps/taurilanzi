@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { hasScreen, keyAspect, placement } from '~/lib/dock'
+import { hasControlActions, hasScreen, keyAspect, placement } from '~/lib/dock'
 
 const props = defineProps<{ page: string, selected?: number | null, compact?: boolean }>()
 const emit = defineEmits<{ select: [index: number] }>()
@@ -60,7 +60,7 @@ function unsupported(index: number) {
           :index="control.index"
           :aspect="1"
           :image-url="null"
-          :configured="configured(control.index)"
+          :configured="hasControlActions(page?.keys[control.index], control.kind.type === 'encoder')"
           :unsupported="unsupported(control.index)"
           :pressed="onDock && pressed.has(control.index)"
           :selected="props.selected === control.index"

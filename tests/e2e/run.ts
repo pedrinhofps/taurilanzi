@@ -2,20 +2,31 @@
 // Usage: bun tests/e2e/run.ts [--skip-build] [--release-name] [extra wdio arguments, e.g. --spec specs/canvas.e2e.ts]
 // --release-name builds it with the released app's name instead of the development one, for the
 // README's screenshots.
-import { $, Glob } from 'bun'
+import { spawnSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { TARGET_DIR } from './build'
 
-const app = join(import.meta.dir, '..', '..')
+const here = import.meta.dirname
+const app = join(here, '..', '..')
+
+function runBun(args: string[], cwd: string, env: NodeJS.ProcessEnv) {
+  const result = spawnSync(process.execPath, args, { cwd, env, stdio: 'inherit' })
+  if (result.error) throw result.error
+  return result.status ?? 1
+}
 const args = process.argv.slice(2)
 const skipBuild = args.includes('--skip-build')
 const releaseName = args.includes('--release-name')
 const wdioArgs = args.filter(a => a !== '--skip-build' && a !== '--release-name')
 
 if (!skipBuild) {
-  await $`bun run tauri build --debug --no-bundle --features e2e --config src-tauri/tauri.e2e.json ${releaseName ? ['--config', JSON.stringify({ productName: 'Taurilanzi' })] : []}`
-    .cwd(app)
-    .env({ ...process.env, CARGO_TARGET_DIR: TARGET_DIR, VITE_E2E: '1' })
+  const config = releaseName ? ['--config', JSON.stringify({ productName: 'Taurilanzi' })] : []
+  const status = runBun([
+    'run', 'tauri', 'build', '--debug', '--no-bundle', '--features', 'e2e',
+    '--config', 'src-tauri/tauri.e2e.json', ...config,
+  ], app, { ...process.env, CARGO_TARGET_DIR: TARGET_DIR, VITE_E2E: '1' })
+  if (status !== 0) process.exit(status)
 }
 
 // The service starts one app for a whole wdio run, so each spec gets its own run: a fresh app on
@@ -23,7 +34,9 @@ if (!skipBuild) {
 const chosen = wdioArgs.some(a => a === '--spec' || a.startsWith('--spec='))
 const runs = chosen
   ? [wdioArgs]
-  : [...new Glob('specs/*.e2e.ts').scanSync(import.meta.dir)].sort().map(spec => ['--spec', spec, ...wdioArgs])
+  : readdirSync(join(here, 'specs')).filter(name => name.endsWith('.e2e.ts')).sort()
+      .map(name => ['--spec', `specs/${name}`, ...wdioArgs])
+if (!runs.length) throw new Error('No end-to-end tests found')
 
 /** Specs that need docks connected, as model ids for `TAURILANZI_VIRTUAL_DOCKS`. */
 const VIRTUAL_DOCKS: Record<string, string> = {
@@ -34,7 +47,7 @@ const VIRTUAL_DOCKS: Record<string, string> = {
 const failed: string[] = []
 for (const runArgs of runs) {
   const { TAURILANZI_E2E_DATA: _, ...env } = process.env
-  const spec = runArgs.find(a => a.endsWith('.e2e.ts'))?.split('/').pop()
+  const spec = runArgs.find(a => a.endsWith('.e2e.ts'))?.split(/[\\/]/).pop()
   const docks = spec ? VIRTUAL_DOCKS[spec] : undefined
   if (docks) {
     env.TAURILANZI_E2E_VIRTUAL_DOCKS = docks
@@ -43,8 +56,8 @@ for (const runArgs of runs) {
   if (releaseName) {
     env.TAURILANZI_E2E_MCP_PORT = '3917'
   }
-  const run = await $`bun x wdio run wdio.conf.ts ${runArgs}`.cwd(import.meta.dir).env(env).nothrow()
-  if (run.exitCode !== 0) {
+  const status = runBun(['x', 'wdio', 'run', 'wdio.conf.ts', ...runArgs], here, env)
+  if (status !== 0) {
     failed.push(chosen ? 'the chosen specs' : runArgs[1]!)
   }
 }

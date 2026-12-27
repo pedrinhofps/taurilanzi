@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
@@ -38,14 +39,33 @@ export function pageById(snapshot: Snapshot, id: string): Page {
   return snapshot.pages.find(p => p.id === id)!
 }
 
+export const IMAGES = process.platform === 'win32' ? 'http://deck.localhost' : 'deck://localhost'
+
+export function zipPlugin(cwd: string, zip: string, folder: string) {
+  if (process.platform === 'win32') {
+    execFileSync(join(process.env.SystemRoot!, 'System32', 'tar.exe'), ['-a', '-cf', zip, folder], { cwd })
+  }
+  else {
+    execFileSync('/usr/bin/zip', ['-qr', zip, folder], { cwd })
+  }
+}
+
+export async function keyImage(index: number) {
+  const snapshot = await state()
+  return await browser.execute(async (origin, page, index) => {
+    const bytes = new Uint8Array(await (await fetch(`${origin}/key/${page}/${index}?t=${Date.now()}`)).arrayBuffer())
+    return bytes.join(',')
+  }, IMAGES, snapshot.home_page, index)
+}
+
 /** An image from the store, as the UI loads it. */
 export async function assetBytes(id: string): Promise<Buffer> {
-  const base64 = await browser.execute(async (id) => {
-    const bytes = new Uint8Array(await (await fetch(`deck://localhost/asset/${id}`)).arrayBuffer())
+  const base64 = await browser.execute(async (origin, id) => {
+    const bytes = new Uint8Array(await (await fetch(`${origin}/asset/${id}`)).arrayBuffer())
     let binary = ''
     bytes.forEach((b) => { binary += String.fromCharCode(b) })
     return btoa(binary)
-  }, id)
+  }, IMAGES, id)
   return Buffer.from(base64, 'base64')
 }
 
@@ -90,8 +110,9 @@ export async function fill(input: Element, value: string) {
 }
 
 export async function center(element: Element) {
-  await element.waitForExist()
-  const { x, y, width, height } = await browser.getElementRect(await (await element).elementId)
+  const resolved = await element.getElement()
+  await resolved.waitForExist()
+  const { x, y, width, height } = await browser.getElementRect(resolved.elementId)
   return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) }
 }
 
@@ -105,11 +126,11 @@ interface Point { x: number, y: number }
  * WKWebView `elementFromPoint` never returns the SVG lines of the canvas, though the mouse hits them.
  */
 export async function dragPoints(from: Point, to: Point, steps = 12, capture = false, on?: Element) {
-  await browser.execute(async (from: Point, to: Point, steps: number, capture: boolean, on: Element | null) => {
+  await browser.execute(async (from: Point, to: Point, steps: number, capture: boolean, on: globalThis.Element | null) => {
     // Not requestAnimationFrame: WebKit stops it while the window is covered by another one.
     const frame = () => new Promise(resolve => setTimeout(resolve, 16))
     const at = (p: Point) => document.elementFromPoint(p.x, p.y) ?? document.body
-    const fire = (target: Element, type: string, p: Point, buttons: number) => {
+    const fire = (target: globalThis.Element, type: string, p: Point, buttons: number) => {
       const init = { bubbles: true, cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, button: 0, buttons }
       target.dispatchEvent(new PointerEvent(`pointer${type}`, { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true }))
       target.dispatchEvent(new MouseEvent(`mouse${type}`, init))
@@ -125,7 +146,7 @@ export async function dragPoints(from: Point, to: Point, steps = 12, capture = f
     }
     fire(capture ? pressed : at(last), 'up', last, 0)
     await frame()
-  }, from, to, steps, capture, on ? await on as unknown as Element : null)
+  }, from, to, steps, capture, on ? await on as unknown as globalThis.Element : null)
 }
 
 export async function drag(source: Element, target: Element, capture = false) {
@@ -149,7 +170,7 @@ export async function pointOnLine(line: Element, at: number) {
 
 /** A full click at a point: down, up and click, or the right button and its context menu. */
 export async function clickAt(point: Point, options: { button?: 'left' | 'right', double?: boolean, on?: Element } = {}) {
-  await browser.execute(async (p: Point, right: boolean, double: boolean, on: Element | null) => {
+  await browser.execute(async (p: Point, right: boolean, double: boolean, on: globalThis.Element | null) => {
     const target = on ?? document.elementFromPoint(p.x, p.y) ?? document.body
     const button = right ? 2 : 0
     const init = { bubbles: true, cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, button }
@@ -166,7 +187,7 @@ export async function clickAt(point: Point, options: { button?: 'left' | 'right'
       target.dispatchEvent(new MouseEvent('dblclick', { ...init, detail: 2 }))
     }
     await new Promise(resolve => setTimeout(resolve, 16))
-  }, point, options.button === 'right', Boolean(options.double), options.on ? await options.on as unknown as Element : null)
+  }, point, options.button === 'right', Boolean(options.double), options.on ? await options.on as unknown as globalThis.Element : null)
 }
 
 /** Clicks an element itself, even where something else covers its middle. */
@@ -283,7 +304,7 @@ export async function settingsDialog() {
   await $(SELECTOR).waitForDisplayed()
   // Dialogs open over others are added after them.
   const open = await $$(SELECTOR)
-  const top = open[open.length - 1]!
+  const top = open[(await open.length) - 1]!
   await top.waitForDisplayed()
   return top
 }

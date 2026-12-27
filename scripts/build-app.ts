@@ -121,6 +121,14 @@ if (d200xLinux) {
 }
 
 if (d200xWindows) {
+  const separator = String.fromCharCode(31)
+  const flags = env.CARGO_ENCODED_RUSTFLAGS?.split(separator) ?? env.RUSTFLAGS?.split(/\s+/).filter(Boolean) ?? []
+  for (const [path, replacement] of [[homedir(), "/build/home"], [env.CARGO_HOME, "/build/cargo"], [env.RUSTUP_HOME, "/build/rust"], [ROOT, "/build/taurilanzi"]]) {
+    if (path) {
+      flags.push(`--remap-path-prefix=${path}=${replacement}`)
+    }
+  }
+  env.CARGO_ENCODED_RUSTFLAGS = flags.join(separator)
   delete env.TAURI_SIGNING_PRIVATE_KEY
   delete env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD
   const configs = ['--config', 'src-tauri/tauri.bundle.json', '--config', 'src-tauri/tauri.d200x-windows.json']

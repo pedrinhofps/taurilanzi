@@ -15,6 +15,7 @@ import {
   dialog,
   dragPoints,
   homePage,
+  IMAGES,
   named,
   node,
   photoPng,
@@ -25,7 +26,7 @@ import {
   text,
 } from '../helpers'
 
-const PREVIEW = 'aside img[src^="deck://localhost/preview/"]'
+const PREVIEW = `aside img[src^="${IMAGES}/preview/"]`
 
 async function previewSrc() {
   const image = $(PREVIEW)
@@ -80,10 +81,10 @@ describe('the key editor', () => {
     await setColor('Color final del degradado', '#3300cc')
     src = await previewChange(src)
 
-    const picker = dialog()
-    const results = () => picker.$$('button[aria-label*=":"]')
     await button('Buscar icono').click()
-    const search = $('input[aria-label="Buscar icono"]')
+    let picker = dialog('Buscar icono')
+    const results = () => picker.$$('button[aria-label*=":"]')
+    let search = picker.$('input[aria-label="Buscar icono"]')
     await search.setValue('github')
     await browser.waitUntil(async () => (await results().length) > 0, { timeout: 15_000 })
     const firstImage = (await results())[0]!.$('img')
@@ -103,7 +104,11 @@ describe('the key editor', () => {
     await expect(picker).not.toBeDisplayed()
     await expect(named('Color del icono')).not.toBeExisting()
 
+    // The first dialog and its input were unmounted when the icon was selected.
+    await picker.waitForExist({ reverse: true })
     await button('Buscar icono').click()
+    picker = dialog('Buscar icono')
+    search = picker.$('input[aria-label="Buscar icono"]')
     await expect(text('Usados hace poco', picker)).toBeDisplayed()
     await expect(picker.$('button[aria-label="logos:github-icon"]')).toBeDisplayed()
     await button('Colección', picker).click()
@@ -227,11 +232,14 @@ describe('the key editor', () => {
     expect((await assetBytes(layer.source)).equals(photo)).toBe(true)
     expect(pngSize(await assetBytes(layer.asset))).toEqual([392, 392])
 
+    await editor.waitForExist({ reverse: true })
     await button('Editar').click()
-    await expect(apply).toBeEnabled()
-    await expect(text(zoomText, editor)).toBeDisplayed()
-    await expect(text('1.5°', editor)).toBeDisplayed()
-    await button('Cancelar', editor).click()
+    const reopened = dialog('Editar imagen')
+    await expect(reopened).toBeDisplayed()
+    await expect(button('Aplicar', reopened)).toBeEnabled()
+    await expect(text(zoomText, reopened)).toBeDisplayed()
+    await expect(text('1.5°', reopened)).toBeDisplayed()
+    await button('Cancelar', reopened).click()
     // Edits of one key a moment apart merge into one undo step; these are separate.
     await browser.pause(1100)
     await button('Volver a la original').click()

@@ -1,17 +1,19 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { APP_BINARY } from './build'
 import { CLOUD_PORT, MCP_PORT, STORE_PORT, shot } from './helpers'
 
 // The launcher and each worker load this file; they share the folder through the environment.
-const data = (process.env.TAURILANZI_E2E_DATA ??= mkdtempSync(join(tmpdir(), 'taurilanzi-e2e-')))
+const ownsData = !process.env.TAURILANZI_E2E_DATA
+const data = (process.env.TAURILANZI_E2E_DATA ||= mkdtempSync(join(tmpdir(), 'taurilanzi-e2e-')))
 
 // `env` reaches the app but is missing from the published types, hence no object literal below.
 const appOptions = {
   env: {
     TAURILANZI_DATA_DIR: data,
     TAURILANZI_NO_DOCK: '1',
+    ...(process.platform === 'win32' ? { WEBVIEW2_USER_DATA_FOLDER: join(data, 'webview') } : {}),
     // Docks that exist only in the app, for the specs that ask run.ts for them.
     TAURILANZI_VIRTUAL_DOCKS: process.env.TAURILANZI_E2E_VIRTUAL_DOCKS ?? '',
     // The specs read the Spanish texts.
@@ -54,8 +56,19 @@ export const config: WebdriverIO.Config = {
     }
   },
   onComplete(exitCode: number) {
-    if (exitCode === 0) {
-      rmSync(data, { recursive: true, force: true })
+    if (exitCode === 0 && ownsData) {
+      // WDIO calls this hook BEFORE the Tauri service stops its embedded app. Wait until
+      // the launcher exits, then allow Windows to release the last WebView and plugin handles.
+      process.once('exit', () => {
+        try {
+          rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+          if (existsSync(data)) throw new Error('The isolated test folder was not removed')
+        }
+        catch (error) {
+          console.error('Failed to clean up isolated test data', error)
+          process.exitCode = 1
+        }
+      })
     }
     else {
       console.log(`data kept in ${data}`)

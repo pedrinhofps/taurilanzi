@@ -1,5 +1,7 @@
 #[cfg(target_os = "windows")]
 mod credentials;
+#[cfg(target_os = "windows")]
+mod dpapi;
 mod file;
 #[cfg(target_os = "macos")]
 mod keychain;

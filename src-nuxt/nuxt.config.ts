@@ -8,13 +8,14 @@ export default defineNuxtConfig({
   imports: { presets: [{ from: 'vue-i18n', imports: ['useI18n'] }] },
   compatibilityDate: '2025-07-15',
   ssr: false,
+  telemetry: false,
   devtools: { enabled: true },
   devServer: { port: 1420 },
   css: ['~/assets/css/tailwind.css'],
   vite: {
     plugins: [tailwindcss()],
     clearScreen: false,
-    envPrefix: ['VITE_', 'TAURI_'],
+    envPrefix: ['VITE_', 'TAURI_ENV_'],
     server: { strictPort: true },
   },
 })

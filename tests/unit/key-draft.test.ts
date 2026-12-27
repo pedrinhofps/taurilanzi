@@ -71,7 +71,18 @@ test('a second state keeps its own widget', () => {
   expect(appearanceFrom(draft.second!)).toEqual(key.second_state!.appearance)
 })
 
-test('physical encoder bindings preserve all four independent event lists', () => {
+test('editing base controls preserves inactive legacy data without validating it as a gesture', () => {
+  const legacy: Action[] = [{ type: 'open_url', url: '  legacy  ' }]
+  const saved = plain({ actions: [], double_press: legacy })
+  const draft = draftFromKey(saved, true)
+  draft.actions.push({ type: 'home' })
+  expect(keyDraftError(draft, undefined, true)).toBeNull()
+  expect(keyDraftError(draft)).not.toBeNull()
+  expect(keyFromDraft(draft, true).double_press).toEqual(legacy)
+  expect(keyFromDraft(draft, true).actions).toEqual([{ type: 'home' }])
+})
+
+test('physical encoder edits retain both turns and the legacy list', () => {
   const saved: Key = {
     ...plain({ actions: [url], double_press: [{ type: 'home' }], long_press: [{ type: 'back' }] }),
     kind: 'two_states',

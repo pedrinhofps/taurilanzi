@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { DeviceModel } from '../../src-nuxt/app/ipc/bindings'
-import { isWide, keyAspect, keySize, placement } from '../../src-nuxt/app/lib/dock'
+import { hasControlActions, isWide, keyAspect, keySize, placement } from '../../src-nuxt/app/lib/dock'
 
 const square = {
   index: 0,
@@ -15,6 +15,18 @@ const wide = {
   bounds: { x: 768, y: 512, width: 452, height: 196 },
 }
 const d200 = { panel: { width: 1220, height: 708 }, controls: [square, wide] } as unknown as DeviceModel
+
+test('base indicators ignore dormant RC1 release lists and empty encoder states', () => {
+  const appearance = { background: { type: 'solid' as const, color: { r: 0, g: 0, b: 0 } }, layers: [] }
+  const action = { type: 'home' as const }
+  const legacy = { appearance, actions: [], double_press: [action], long_press: [], second_state: null }
+  expect(hasControlActions(undefined, false)).toBe(false)
+  expect(hasControlActions(legacy, false)).toBe(false)
+  expect(hasControlActions({ ...legacy, actions: [action] }, false)).toBe(true)
+  expect(hasControlActions({ ...legacy, second_state: { appearance, actions: [] } }, true)).toBe(false)
+  expect(hasControlActions({ ...legacy, long_press: [action] }, true)).toBe(true)
+  expect(hasControlActions({ ...legacy, second_state: { appearance, actions: [action] } }, true)).toBe(true)
+})
 
 test('keys take their size and shape from their dock', () => {
   expect(keySize(d200, 13)).toEqual({ width: 452, height: 196 })

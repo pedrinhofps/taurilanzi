@@ -66,12 +66,30 @@ fn accept(listener: TcpListener, host: PluginHost, token: String, port: u16) -> 
     thread::Builder::new()
         .name("plugin-host".into())
         .spawn(move || {
+            let clients = std::sync::Arc::new(());
             for stream in listener.incoming().flatten() {
+                if std::sync::Arc::strong_count(&clients) > 128 {
+                    continue;
+                }
+                let client = clients.clone();
+                if stream
+                    .set_read_timeout(Some(Duration::from_secs(10)))
+                    .is_err()
+                    || stream
+                        .set_write_timeout(Some(Duration::from_secs(10)))
+                        .is_err()
+                {
+                    continue;
+                }
                 let host = host.clone();
                 let token = token.clone();
-                let spawned = thread::Builder::new()
-                    .name("plugin-client".into())
-                    .spawn(move || serve(stream, &host, &token, port));
+                let spawned =
+                    thread::Builder::new()
+                        .name("plugin-client".into())
+                        .spawn(move || {
+                            let _guard = client;
+                            serve(stream, &host, &token, port)
+                        });
                 if let Err(err) = spawned {
                     warn!("could not serve a plugin connection: {err}");
                 }
@@ -94,6 +112,14 @@ fn serve(mut stream: TcpStream, host: &PluginHost, token: &str, port: u16) {
     let Some(request) = read_head(&mut stream) else {
         return;
     };
+    if request.headers.get("host").is_some_and(|host| {
+        !["127.0.0.1", "localhost", "[::1]"].iter().any(|name| {
+            host.eq_ignore_ascii_case(name) || host.eq_ignore_ascii_case(&format!("{name}:{port}"))
+        })
+    }) {
+        let _ = respond(&mut stream, 403, "text/plain", b"invalid host");
+        return;
+    }
     let upgrade = request
         .headers
         .get("upgrade")
@@ -511,18 +537,28 @@ fn proxy(stream: &mut TcpStream, request: Request, token: &str) -> io::Result<()
     else {
         return respond(stream, 400, "text/plain", b"missing target");
     };
-    let length: usize = request
+    let length = match request
         .headers
         .get("content-length")
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0)
-        .min(BODY_LIMIT);
+        .map(|v| v.parse::<usize>())
+    {
+        None => 0,
+        Some(Ok(n)) if n <= BODY_LIMIT => n,
+        _ => {
+            return respond(
+                stream,
+                400,
+                "text/plain",
+                b"invalid or excessive content length",
+            );
+        }
+    };
     let mut body = request.rest;
     while body.len() < length {
         let mut chunk = vec![0u8; (length - body.len()).min(64 * 1024)];
         let n = stream.read(&mut chunk)?;
         if n == 0 {
-            break;
+            return respond(stream, 400, "text/plain", b"incomplete body");
         }
         body.extend_from_slice(&chunk[..n]);
     }
@@ -563,11 +599,8 @@ fn proxy(stream: &mut TcpStream, request: Request, token: &str) -> io::Result<()
     let response = match sent {
         Ok(response) => response,
         Err(err) => {
-            // What a page sees is only that its request failed: the reason is here.
-            warn!(
-                "a plugin page could not reach {}: {err}",
-                origin_of(&target)
-            );
+            // A transport error may include the full URL. Keep it out of the host log.
+            warn!("a plugin page could not reach {}", origin_of(&target));
             return respond(stream, 502, "text/plain", err.to_string().as_bytes());
         }
     };
@@ -582,8 +615,11 @@ fn proxy(stream: &mut TcpStream, request: Request, token: &str) -> io::Result<()
     response
         .into_body()
         .into_reader()
-        .take(BODY_LIMIT as u64)
+        .take(BODY_LIMIT as u64 + 1)
         .read_to_end(&mut bytes)?;
+    if bytes.len() > BODY_LIMIT {
+        return respond(stream, 502, "text/plain", b"response too large");
+    }
     respond(stream, status, &kind, &bytes)
 }
 
@@ -1194,6 +1230,25 @@ mod tests {
         assert_eq!(lines.len(), 2, "{log}");
         assert!(lines[0].ends_with(&format!("[{PLUGIN}][W] hello")), "{log}");
         assert!(lines[1].ends_with(&format!("[{PLUGIN}][I] again")), "{log}");
+    }
+
+    #[test]
+    fn foreign_hosts_and_oversized_proxy_requests_are_refused_locally() {
+        let host = host();
+        let (status, _, _) = http(
+            host.port,
+            "GET / HTTP/1.1\r\nHost: elsewhere.invalid\r\n\r\n",
+        );
+        assert_eq!(status, 403);
+        let session = token(host.port);
+        let (status, _, _) = http(
+            host.port,
+            &format!(
+                "POST {PROXY_PATH} HTTP/1.1\r\nHost: localhost\r\nX-Taurilanzi-Token: {session}\r\nX-Taurilanzi-Target: http://127.0.0.1/\r\nContent-Length: {}\r\n\r\n",
+                BODY_LIMIT + 1
+            ),
+        );
+        assert_eq!(status, 400);
     }
 
     #[test]

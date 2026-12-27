@@ -1,5 +1,5 @@
 import { $, $$, browser, expect } from '@wdio/globals'
-import { dragBy, homePage, shot, state } from '../helpers'
+import { IMAGES, dragBy, homePage, shot, state } from '../helpers'
 
 describe('the app', () => {
   it('shows the home page on the canvas and selects a key', async () => {
@@ -11,7 +11,7 @@ describe('the app', () => {
 
     await $('button[aria-label="Tecla 1"]').click()
     await expect($(`//*[normalize-space()="Tecla 1 · ${home.name}"]`)).toBeDisplayed()
-    await expect($$('img[src^="deck://localhost/key/"]')).toBeElementsArrayOfSize({ gte: 1 })
+    await expect($$(`img[src^="${IMAGES}/key/"]`)).toBeElementsArrayOfSize({ gte: 1 })
     await shot('smoke')
 
     // Relative: the width is remembered in storage the app the user runs shares with this one.

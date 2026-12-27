@@ -124,12 +124,12 @@ pub struct Key {
     pub appearance: Appearance,
     /// Run in order on press. At most one of them navigates.
     pub actions: Vec<Action>,
-    /// On keys, run instead of `actions` on a second press; on D200X controls, run on release.
+    /// On LCD keys, run on a second press. On D200X base controls, reserved for inactive legacy data.
     pub double_press: Vec<Action>,
     /// On keys, run instead of `actions` when held; on D200X encoders, run on a left turn.
     pub long_press: Vec<Action>,
     /// A key with two states shows and does this every other press. On D200X encoders, actions
-    /// run on a right turn independently of press, release and left-turn actions.
+    /// run on a right turn independently of press and left-turn actions.
     pub second_state: Option<KeyState>,
 }
 

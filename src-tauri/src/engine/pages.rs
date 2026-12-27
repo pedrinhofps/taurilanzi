@@ -144,6 +144,21 @@ impl Engine {
         if from == to {
             return Ok(());
         }
+        // Moving a legacy base binding onto an LCD would turn it into a live double press.
+        if let Some(model) = self.model_of(device)
+            && model.base_control(from.index).is_some() != model.base_control(to.index).is_some()
+            && [from, to].iter().any(|slot| {
+                self.config
+                    .page_owner(slot.page)
+                    .and_then(|profile| profile.page(slot.page))
+                    .and_then(|page| page.keys.get(&slot.index))
+                    .is_some_and(|key| !key.double_press.is_empty())
+            })
+        {
+            return Err(CommandError::InvalidActions(
+                "physical controls do not accept double press actions",
+            ));
+        }
         let owner = self.owner(from.page)?.id;
         let on_dock = self.config.is_active(owner);
         let profile = self.owner_mut(from.page)?;

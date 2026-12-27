@@ -113,3 +113,13 @@ test('lists the stores and categories the catalog has, known ones first', () => 
   expect(filtered({ ...none, kind: 'audio' })).toBe(true)
   expect(fold('Canción ÑU')).toBe('cancion nu')
 })
+
+test('popularity ties follow the chosen language even when the system uses another collation', () => {
+  const tied = [
+    plugin({ id: 'm', name: 'Contador de Mirabox', source: 'mirabox', downloads: 10 }),
+    plugin({ id: 'l', name: 'Contador de la comunidad', downloads: 20 }),
+  ]
+  for (const locale of ['es', 'pt-BR', 'en']) {
+    expect(filterPlugins(tied, none, 'popular', undefined, locale).map(p => p.id)).toEqual(['l', 'm'])
+  }
+})

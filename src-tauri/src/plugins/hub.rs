@@ -28,11 +28,8 @@ pub type ConnId = u64;
 /// Stands for the host itself where a message excludes the connection that sent it.
 pub const NO_CONNECTION: ConnId = ConnId::MAX;
 
-/// Writes every message between the host and each plugin to `<plugin>.trace.log`, to see what
-/// a plugin that misbehaves says and hears.
+/// Trace message sizes without persisting settings, credentials or images.
 pub const TRACE_ENV: &str = "TAURILANZI_PLUGIN_TRACE";
-/// Images make most of the traffic: only their start is written.
-const TRACE_LIMIT: usize = 600;
 
 /// What the engine has to do about a plugin.
 #[derive(Debug, Clone)]
@@ -941,19 +938,15 @@ impl Hub {
                 (self.plugin_id(&uuid), "new")
             }
         };
-        let plugin = if plugin.is_empty() {
+        let plugin = if !super::registry::valid_plugin_id(&plugin) {
             "unknown".into()
         } else {
             plugin
         };
-        let cut = raw
-            .char_indices()
-            .nth(TRACE_LIMIT)
-            .map_or(raw.len(), |(i, _)| i);
         let line = format!(
-            "[{}] [{conn} {side}] {direction} {}\n",
+            "[{}] [{conn} {side}] {direction} {} bytes\n",
             jiff::Zoned::now().strftime("%H:%M:%S%.3f"),
-            &raw[..cut]
+            raw.len()
         );
         if fs::create_dir_all(&self.logs).is_ok()
             && let Ok(mut file) = OpenOptions::new()
@@ -967,6 +960,9 @@ impl Hub {
 
     /// One file per plugin, named after its full id.
     pub(super) fn log(&self, plugin: &str, level: &str, message: &str) {
+        if !super::registry::valid_plugin_id(plugin) {
+            return;
+        }
         let letter = match level {
             "debug" => 'D',
             "warn" => 'W',

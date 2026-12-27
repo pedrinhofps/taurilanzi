@@ -66,7 +66,10 @@ with the index of each and the size it is drawn at. The Ulanzi D200, which the e
 }
 ```
 
-- `actions` run in order on a press. `double_press` and `long_press` run instead of `actions` for
+- On D200X base controls, use `actions` for press. Only encoders also use `long_press` for left
+  turns and `second_state.actions` for right turns. Leave `double_press` empty on new controls.
+  Existing values are inactive legacy data. Only press is available for a simulated tap.
+- On LCD keys, `actions` run in order on a press. `double_press` and `long_press` run instead of `actions` for
   those gestures (a key with a double press waits a moment before a single press acts).
 - `second_state` is `{ "appearance": …, "actions": [ … ] }`: a second look and list of actions.
 - Fields you leave out take their defaults (empty lists, no second state). A key without

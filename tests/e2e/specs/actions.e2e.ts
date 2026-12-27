@@ -61,10 +61,20 @@ describe('the action catalog', () => {
     await $('[aria-label="Mostrar próximamente"]').click()
 
     await $('[data-section="all"]').click()
-    await $('[aria-label="Sin permisos especiales"]').click()
-    const free = await entries()
-    expect(free).not.toContain('hotkey')
-    expect(free).toContain('open_url')
+    const permissions = $('[aria-label="Sin permisos especiales"]')
+    if (process.platform === 'win32') {
+      // Windows does not gate shortcuts behind an accessibility grant.
+      await expect(permissions).not.toBeExisting()
+      expect(await entries()).toEqual(all)
+      await expect($('[data-entry="hotkey"]')).toHaveAttribute('aria-disabled', 'false')
+      await expect($('[data-entry="open_url"]')).toHaveAttribute('aria-disabled', 'false')
+    }
+    else {
+      await permissions.click()
+      const free = await entries()
+      expect(free).not.toContain('hotkey')
+      expect(free).toContain('open_url')
+    }
     await shot('actions-2-filtered')
     await browser.keys(Key.Escape)
     await $(PICKER).waitForExist({ reverse: true })

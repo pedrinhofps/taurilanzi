@@ -410,10 +410,20 @@ impl Launcher {
                     // Open for as long as the child is kept, as Ulanzi Studio leaves it: some
                     // plugins stop when their input closes, which also tells them when the app
                     // is gone.
-                    match spawn(&program, &dir, &log, Stdio::piped()) {
-                        Ok(spawned) => {
+                    // Serialize spawn and registration with stop. An update must not miss a
+                    // process between creating it and putting its handle in the slot.
+                    let launched = {
+                        let mut slot = child.lock().unwrap_or_else(PoisonError::into_inner);
+                        if stop.load(Ordering::SeqCst) {
+                            break;
+                        }
+                        spawn(&program, &dir, &log, Stdio::piped()).map(|spawned| {
                             info!("plugin {id} started (pid {})", spawned.id());
-                            *child.lock().unwrap_or_else(PoisonError::into_inner) = Some(spawned);
+                            *slot = Some(spawned);
+                        })
+                    };
+                    match launched {
+                        Ok(()) => {
                             write_pids(&pids, &pids_of(&processes));
                             *state.lock().unwrap_or_else(PoisonError::into_inner) =
                                 RunState::Running;
@@ -491,6 +501,41 @@ fn spawn(program: &Program, dir: &Path, log: &Path, stdin: Stdio) -> std::io::Re
     let mut command = Command::new(&program.path);
     #[cfg(target_os = "linux")]
     crate::os::linux::outside_bundle(&mut command);
+    #[cfg(windows)]
+    {
+        command.env_clear();
+        for name in [
+            "SystemRoot",
+            "WINDIR",
+            "SystemDrive",
+            "COMSPEC",
+            "PATH",
+            "PATHEXT",
+            "TEMP",
+            "TMP",
+            "USERPROFILE",
+            "APPDATA",
+            "LOCALAPPDATA",
+            "PROGRAMDATA",
+            "ProgramFiles",
+            "ProgramFiles(x86)",
+            "ProgramW6432",
+            "CommonProgramFiles",
+            "PUBLIC",
+            "HOMEDRIVE",
+            "HOMEPATH",
+            "USERNAME",
+            "COMPUTERNAME",
+            "PROCESSOR_ARCHITECTURE",
+            "NUMBER_OF_PROCESSORS",
+            "LANG",
+            "TZ",
+        ] {
+            if let Some(value) = env::var_os(name) {
+                command.env(name, value);
+            }
+        }
+    }
     for name in &program.hidden {
         command.env_remove(name);
     }

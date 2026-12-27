@@ -3,7 +3,7 @@
 //! the app's folder.
 
 use std::fs::{self, File};
-use std::io;
+use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
@@ -24,6 +24,10 @@ pub enum InstallError {
         tr!("plugins.install.unsafePaths")
     )]
     UnsafePath,
+    #[error("{}", tr!("plugins.install.tooLarge"))]
+    TooLarge,
+    #[error("{}", tr!("plugins.install.wrongPlugin"))]
+    WrongPlugin,
     #[error(
         "{}",
         trf!("plugins.install.badManifest", reason = .0)
@@ -43,7 +47,17 @@ pub enum InstallError {
 
 /// Copies the package into `plugins`, replacing an older version of the same folder. Returns the
 /// id of the plugin.
+#[cfg(test)]
 pub fn install(source: &Path, plugins: &Path) -> Result<String, InstallError> {
+    install_checked(source, plugins, None, |_| {})
+}
+
+pub(super) fn install_checked(
+    source: &Path,
+    plugins: &Path,
+    expected: Option<&str>,
+    before_replace: impl FnOnce(&str),
+) -> Result<String, InstallError> {
     fs::create_dir_all(plugins)?;
     let staging = tempfile_dir(plugins)?;
     let result = (|| {
@@ -72,27 +86,53 @@ pub fn install(source: &Path, plugins: &Path) -> Result<String, InstallError> {
                 id = format!("{:?}", manifest.uuid)
             )));
         }
+        if expected.is_some_and(|id| id != manifest.uuid) {
+            return Err(InstallError::WrongPlugin);
+        }
         let name = package
             .file_name()
             .and_then(|n| n.to_str())
             .ok_or(InstallError::NotAPlugin)?
             .to_owned();
+        let protocol = protocol_of(&name).ok_or(InstallError::NotAPlugin)?;
+        if !manifest.safe_entry_point(&package, protocol) {
+            return Err(InstallError::UnsafePath);
+        }
         // Manifests often list one system and run on any; what cannot run is a program built
         // only for another.
-        if let Some(protocol) = super::registry::protocol_of(&name)
-            && let Runtime::Native(code) = manifest.runtime(&package, protocol)
+        if let Runtime::Native(code) = manifest.runtime(&package, protocol)
             && !super::launcher::runs_here(&code)
         {
             return Err(InstallError::OtherSystem);
         }
         let target = plugins.join(&name);
-        if target.exists() {
-            fs::remove_dir_all(&target)?;
+        if target.exists() && !read_manifest(&target).is_ok_and(|old| old.uuid == manifest.uuid) {
+            return Err(InstallError::WrongPlugin);
         }
-        for other in copies_of(&manifest.uuid, plugins) {
-            fs::remove_dir_all(other)?;
+        // Windows holds the working directory open for the life of the plugin. Only stop a
+        // running copy after the new package has passed every check, before the first rename.
+        let copies = copies_of(&manifest.uuid, plugins);
+        if !copies.is_empty() {
+            before_replace(&manifest.uuid);
         }
-        fs::rename(&package, &target)?;
+        // Keep the old copies outside staging until the final rename succeeds.
+        let mut backups = Vec::new();
+        let replace = (|| -> io::Result<()> {
+            for old in copies {
+                let backup = plugins.join(format!(".previous-{}", uuid::Uuid::new_v4()));
+                fs::rename(&old, &backup)?;
+                backups.push((old, backup));
+            }
+            fs::rename(&package, &target)
+        })();
+        for (old, backup) in backups {
+            if replace.is_err() {
+                fs::rename(backup, old)?;
+            } else if let Err(err) = fs::remove_dir_all(backup) {
+                log::warn!("could not remove previous plugin copy: {err}");
+            }
+        }
+        replace?;
         unquarantine(&target);
         Ok(manifest.uuid)
     })();
@@ -148,7 +188,7 @@ fn copy_package(source: &Path, staging: &Path) -> Result<PathBuf, InstallError> 
             .ok_or(InstallError::NotAPlugin)?
     };
     let target = staging.join(package.file_name().ok_or(InstallError::NotAPlugin)?);
-    copy_dir(&package, &target)?;
+    copy_dir(&package, &target, &mut Budget::default())?;
     Ok(target)
 }
 
@@ -161,17 +201,73 @@ fn is_package(path: &Path) -> bool {
             .is_some_and(|n| protocol_of(n).is_some())
 }
 
-fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
+const MAX_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_ENTRIES: usize = 32_768;
+
+#[derive(Default)]
+struct Budget {
+    bytes: u64,
+    entries: usize,
+}
+
+impl Budget {
+    fn copy(&mut self, source: impl Read, target: &Path) -> Result<(), InstallError> {
+        let mut output = File::create_new(target).map_err(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => InstallError::UnsafePath,
+            _ => InstallError::Io(e),
+        })?;
+        let remaining = MAX_BYTES - self.bytes;
+        let limit = if target
+            .file_name()
+            .is_some_and(|f| f.eq_ignore_ascii_case("manifest.json"))
+        {
+            remaining.min(super::manifest::MAX_MANIFEST)
+        } else {
+            remaining
+        };
+        let copied = io::copy(&mut source.take(limit + 1), &mut output)?;
+        if copied > limit {
+            return Err(InstallError::TooLarge);
+        }
+        self.bytes += copied;
+        Ok(())
+    }
+}
+
+fn copy_dir(from: &Path, to: &Path, budget: &mut Budget) -> Result<(), InstallError> {
+    let metadata = from.symlink_metadata()?;
+    if metadata.is_symlink() {
+        return Err(InstallError::UnsafePath);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if metadata.file_attributes() & 0x400 != 0 {
+            return Err(InstallError::UnsafePath);
+        }
+    }
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let path = entry.path();
+        budget.entries += 1;
+        if budget.entries > MAX_ENTRIES {
+            return Err(InstallError::TooLarge);
+        }
         let target = to.join(entry.file_name());
         let kind = entry.file_type()?;
         if kind.is_dir() {
-            copy_dir(&path, &target)?;
+            copy_dir(&path, &target, budget)?;
         } else if kind.is_file() {
-            fs::copy(&path, &target)?;
+            budget.copy(File::open(&path)?, &target)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mode = entry.metadata()?.permissions().mode();
+                fs::set_permissions(&target, fs::Permissions::from_mode(mode & 0o755 | 0o600))?;
+            }
+        } else {
+            return Err(InstallError::UnsafePath);
         }
     }
     Ok(())
@@ -180,6 +276,9 @@ fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
 /// Some authors zip the `.streamDeckPlugin` file itself: that one, taken out, is the package.
 fn packed_inside(source: &Path, staging: &Path) -> Result<Option<PathBuf>, InstallError> {
     let mut archive = zip::ZipArchive::new(File::open(source)?)?;
+    if archive.len() > MAX_ENTRIES {
+        return Err(InstallError::TooLarge);
+    }
     let names: Vec<String> = archive
         .file_names()
         .flatten()
@@ -200,7 +299,7 @@ fn packed_inside(source: &Path, staging: &Path) -> Result<Option<PathBuf>, Insta
         return Ok(None);
     };
     let target = staging.join("packed.zip");
-    io::copy(&mut archive.by_name(inner)?, &mut File::create(&target)?)?;
+    Budget::default().copy(archive.by_name(inner)?, &target)?;
     Ok(Some(target))
 }
 
@@ -209,6 +308,10 @@ fn packed_inside(source: &Path, staging: &Path) -> Result<Option<PathBuf>, Insta
 /// contents with the manifest at the top, which then go into a folder named after the plugin.
 fn unzip(source: &Path, staging: &Path) -> Result<PathBuf, InstallError> {
     let mut archive = zip::ZipArchive::new(File::open(source)?)?;
+    if archive.len() > MAX_ENTRIES {
+        return Err(InstallError::TooLarge);
+    }
+    let mut budget = Budget::default();
     let flat = archive
         .file_names()
         .flatten()
@@ -221,9 +324,13 @@ fn unzip(source: &Path, staging: &Path) -> Result<PathBuf, InstallError> {
             continue;
         }
         let path = Path::new(&name);
-        if path
-            .components()
-            .any(|c| !matches!(c, Component::Normal(_)))
+        if entry.is_symlink()
+            || name.split('/').any(|s| {
+                s.contains(':') || (s != "." && s.ends_with([' ', '.'])) || s.contains('\0')
+            })
+            || path
+                .components()
+                .any(|c| !matches!(c, Component::Normal(_)))
         {
             return Err(InstallError::UnsafePath);
         }
@@ -247,8 +354,7 @@ fn unzip(source: &Path, staging: &Path) -> Result<PathBuf, InstallError> {
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent)?;
             }
-            let mut file = File::create(&target)?;
-            io::copy(&mut entry, &mut file)?;
+            budget.copy(&mut entry, &target)?;
             #[cfg(unix)]
             if let Some(mode) = entry.unix_mode() {
                 use std::os::unix::fs::PermissionsExt;
@@ -321,6 +427,74 @@ mod tests {
     use super::*;
 
     const FOLDER: &str = "com.a.b.c.ulanziPlugin";
+    #[test]
+    fn store_identity_and_entry_point_are_checked_before_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugins = dir.path().join("plugins");
+        install(&package(&dir.path().join("old"), "1.0.0"), &plugins).unwrap();
+        let update = package(&dir.path().join("new"), "2.0.0");
+        assert!(matches!(
+            install_checked(&update, &plugins, Some("com.other.plugin"), |_| {
+                panic!("a rejected update must leave the running plugin alone")
+            }),
+            Err(InstallError::WrongPlugin)
+        ));
+        for path in [
+            "../other.js",
+            "./../../other.py",
+            "C:/outside.exe",
+            ".//outside.js",
+        ] {
+            fs::write(
+                update.join("manifest.json"),
+                json!({"UUID":"com.a.b.c","Name":"P","CodePath":path}).to_string(),
+            )
+            .unwrap();
+            assert!(
+                matches!(install(&update, &plugins), Err(InstallError::UnsafePath)),
+                "{path}"
+            );
+        }
+        assert_eq!(version(&plugins), "1.0.0");
+    }
+
+    #[test]
+    fn a_validated_update_releases_the_old_package_before_renaming_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugins = dir.path().join("plugins");
+        let old = package(&dir.path().join("old"), "1.0.0");
+        let new = package(&dir.path().join("new"), "1.1.0");
+        let id = install(&old, &plugins).unwrap();
+        let mut stopped = false;
+        install_checked(&new, &plugins, Some(&id), |running| {
+            assert_eq!(running, id);
+            assert_eq!(version(&plugins), "1.0.0");
+            stopped = true;
+        })
+        .unwrap();
+        assert!(stopped);
+        assert_eq!(version(&plugins), "1.1.0");
+    }
+
+    #[test]
+    fn actual_bytes_are_bounded_and_existing_files_cannot_be_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut budget = Budget {
+            bytes: MAX_BYTES - 2,
+            entries: 0,
+        };
+        let path = dir.path().join("file");
+        budget.copy(&b"ok"[..], &path).unwrap();
+        assert!(matches!(
+            budget.copy(&b"x"[..], &path),
+            Err(InstallError::UnsafePath)
+        ));
+        assert!(matches!(
+            budget.copy(&b"x"[..], &dir.path().join("extra")),
+            Err(InstallError::TooLarge)
+        ));
+        assert_eq!(fs::read(path).unwrap(), b"ok");
+    }
 
     fn manifest(id: &str, version: &str) -> String {
         json!({ "UUID": id, "Name": "P", "Version": version }).to_string()

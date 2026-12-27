@@ -114,6 +114,11 @@ impl Engine {
     }
 
     pub(super) fn apply_screen(&mut self, device: Uuid, change: Change) {
+        if !matches!(change, Change::Keys)
+            && let Some(session) = self.docks.get_mut(device)
+        {
+            session.held.clear();
+        }
         let saver = &self.config.preferences.screensaver;
         let brightness = match change {
             Change::Keys => self.settings_of(device).brightness,

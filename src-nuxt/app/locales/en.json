@@ -1070,7 +1070,6 @@
       "configure": "Configure control actions",
       "actions": "Control actions",
       "press": "Press",
-      "release": "Release",
       "left": "Turn left",
       "right": "Turn right",
       "addRight": "Add right-turn actions"

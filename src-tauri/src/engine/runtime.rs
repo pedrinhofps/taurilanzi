@@ -576,16 +576,37 @@ impl Engine {
             .ok_or(CommandError::UnknownPage(page))?;
         self.check_index(device, index)?;
         let mut key = key;
+        let control = self
+            .model_of(device)
+            .and_then(|model| model.base_control(index));
+        if control.is_some() {
+            // The stored RC1 list is opaque to the editor. Even clearing all active bindings
+            // must not delete it, or require its old integrations to still exist.
+            let saved = self
+                .owner(page)?
+                .page(page)
+                .and_then(|p| p.keys.get(&index));
+            if let Some(previous) = saved.filter(|k| !k.double_press.is_empty()) {
+                if let Some(incoming) = &mut key {
+                    incoming.double_press.clone_from(&previous.double_press);
+                } else {
+                    let mut dormant = previous.clone();
+                    dormant.actions.clear();
+                    dormant.long_press.clear();
+                    if let Some(right) = &mut dormant.second_state {
+                        right.actions.clear();
+                    }
+                    key = Some(dormant);
+                }
+            } else if key.as_ref().is_some_and(|k| !k.double_press.is_empty()) {
+                return Err(CommandError::InvalidActions(
+                    "physical controls do not accept double press actions",
+                ));
+            }
+        }
         if let Some(key) = &mut key {
-            let control_kind = self
-                .model_of(device)
-                .filter(|model| model.id == "ulanzi.d200x")
-                .and_then(|model| model.control(index))
-                .map(|control| control.kind);
-            let encoder = control_kind == Some(crate::driver::ControlKind::Encoder);
-            let physical_control =
-                encoder || control_kind == Some(crate::driver::ControlKind::Button);
-            if physical_control {
+            if let Some(kind) = control {
+                let encoder = kind == crate::driver::ControlKind::Encoder;
                 let model = self
                     .model_of(device)
                     .ok_or(CommandError::UnknownDevice(device))?;
@@ -594,6 +615,7 @@ impl Engine {
                         "the plugin does not support this control",
                     ));
                 }
+                let dormant = std::mem::take(&mut key.double_press);
                 super::actions::check_control_input_key(
                     &self.config,
                     self.owner(page)?,
@@ -602,6 +624,7 @@ impl Engine {
                     &self.store.assets,
                     encoder,
                 )?;
+                key.double_press = dormant;
             } else {
                 check_key(
                     &self.config,
@@ -688,6 +711,9 @@ impl Engine {
         self.paused = paused;
         info!("dock paused: {paused}");
         for device in self.docks.ids() {
+            if paused && let Some(session) = self.docks.get_mut(device) {
+                session.held.clear();
+            }
             let reset = self
                 .docks
                 .get_mut(device)

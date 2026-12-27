@@ -40,10 +40,10 @@ try {
     throw new Error('Private notes must be absent from the release source archive')
   }
   const config = (name: string) => Bun.file(join(app, `tauri.d200x-${name}.json`)).json()
-  const version: string = (await config('linux')).version
+  const version: string = (await config(windows ? 'windows' : 'linux')).version
   const archDir = join(source, 'packaging', 'arch')
   const pkgbuild = await Bun.file(join(archDir, 'PKGBUILD')).text()
-  if ((await config('windows')).version !== version || !pkgbuild.split(/\r?\n/).includes(`pkgver=${version}`)) {
+  if (!windows && !pkgbuild.split(/\r?\n/).includes(`pkgver=${version}`)) {
     throw new Error('Fork application and package versions disagree')
   }
   const output = join(root, '.release', `fork-${format}-${version}`)

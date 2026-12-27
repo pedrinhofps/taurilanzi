@@ -135,13 +135,23 @@ pub fn inside(root: &Path, relative: &str) -> Option<PathBuf> {
         .trim_start_matches('/');
     let path = Path::new(relative);
     if relative.is_empty()
+        || relative.contains(':')
         || path
             .components()
             .any(|c| !matches!(c, Component::Normal(_)))
     {
         return None;
     }
-    Some(root.join(path))
+    let file = root.join(path);
+    if file.exists()
+        && !file
+            .canonicalize()
+            .ok()?
+            .starts_with(root.canonicalize().ok()?)
+    {
+        return None;
+    }
+    Some(file)
 }
 
 fn packages(root: &Path) -> Vec<PathBuf> {
@@ -203,6 +213,9 @@ fn load(dir: &Path, language: &str) -> Result<Plugin, String> {
     let mut manifest = read_manifest(dir).map_err(|err| err.to_string())?;
     if !valid_plugin_id(&manifest.uuid) {
         return Err(format!("its id {:?} is not a plugin id", manifest.uuid));
+    }
+    if !manifest.safe_entry_point(dir, protocol) {
+        return Err("unsafe plugin entry point".into());
     }
     manifest.localize(dir, language);
     with_image_files(&mut manifest, dir);

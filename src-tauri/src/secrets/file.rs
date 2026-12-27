@@ -26,7 +26,11 @@ pub fn set(path: &Path, account: &str, value: Option<&str>) -> io::Result<()> {
 
 pub fn read_all(path: &Path) -> io::Result<Entries> {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(io::Error::other),
+        Ok(bytes) => {
+            #[cfg(windows)]
+            let bytes = super::dpapi::open(bytes)?;
+            serde_json::from_slice(&bytes).map_err(io::Error::other)
+        }
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(Entries::new()),
         Err(err) => Err(err),
     }
@@ -44,6 +48,8 @@ pub fn update<T>(path: &Path, change: impl FnOnce(&mut Entries) -> T) -> io::Res
 /// Through a temporary file, so a reader never finds half of it.
 fn write(path: &Path, entries: &Entries) -> io::Result<()> {
     let json = serde_json::to_vec_pretty(entries).map_err(io::Error::other)?;
+    #[cfg(windows)]
+    let json = super::dpapi::protect(json)?;
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
@@ -76,6 +82,20 @@ mod tests {
         assert_eq!(get(&path, "obs").unwrap(), None);
         assert_eq!(get(&path, "other").unwrap().as_deref(), Some("x"));
         set(&path, "missing", None).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_damaged_protected_file_cannot_be_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("secrets.json");
+        set(&path, "fixture", Some("synthetic")).unwrap();
+        let mut damaged = fs::read(&path).unwrap();
+        damaged[8] = if damaged[8] == b'A' { b'B' } else { b'A' };
+        fs::write(&path, &damaged).unwrap();
+        assert!(read_all(&path).is_err());
+        assert!(set(&path, "other", Some("new")).is_err());
+        assert_eq!(fs::read(path).unwrap(), damaged);
     }
 
     #[test]

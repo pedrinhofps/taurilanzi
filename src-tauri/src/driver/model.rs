@@ -109,6 +109,17 @@ impl DeviceModel {
         self.controls.iter().find(|c| c.index == index)
     }
 
+    pub fn base_control(&self, index: u8) -> Option<ControlKind> {
+        match self.control(index)?.kind {
+            kind @ (ControlKind::Button | ControlKind::Encoder)
+                if self.id == super::D200X_MODEL =>
+            {
+                Some(kind)
+            }
+            _ => None,
+        }
+    }
+
     /// The size a key on `index` is drawn at, if the control has a screen.
     pub fn image_size(&self, index: u8) -> Option<Size> {
         match self.control(index)?.kind {

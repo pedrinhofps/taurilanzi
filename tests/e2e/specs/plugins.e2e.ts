@@ -8,6 +8,7 @@ import {
   clickOn,
   engine,
   homePage,
+  keyImage,
   menuItem,
   node,
   saved,
@@ -32,14 +33,6 @@ async function until(check: () => Promise<boolean>, timeoutMsg: string, timeout 
 async function storedAction(index: number) {
   const action = homePage(await state()).keys[index]?.actions[0]
   return action?.type === 'plugin' ? action : null
-}
-
-async function keyImage(index: number) {
-  const snapshot = await state()
-  return await browser.execute(async (page, index) => {
-    const bytes = new Uint8Array(await (await fetch(`deck://localhost/key/${page}/${index}?t=${Date.now()}`)).arrayBuffer())
-    return bytes.join(',')
-  }, snapshot.home_page, index)
 }
 
 describe('plugins made for Ulanzi Studio', () => {

@@ -1,7 +1,7 @@
 # Build from the source archive produced by scripts/build-fork.ts.
 pkgname=taurilanzi-d200x
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Taurilanzi for Ulanzi stream docks, including the D200X'
 arch=('x86_64')
 url='https://github.com/fstechlabs/taurilanzi'

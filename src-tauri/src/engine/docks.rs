@@ -8,6 +8,7 @@ use log::{info, warn};
 use uuid::Uuid;
 
 use super::gestures::Gestures;
+use super::plugins::ControlPress;
 use super::runtime::Engine;
 use super::screen::Screen;
 use super::snapshot::EngineEvent;
@@ -34,6 +35,8 @@ pub(super) struct Session {
     pub screen: Screen,
     /// Presses being told apart, which only make sense on the dock they happen on.
     pub gestures: Gestures,
+    /// Each down owns its matching up, even across page changes. Dropping a session releases all.
+    pub held: BTreeMap<u8, ControlPress>,
 }
 
 #[derive(Default)]
@@ -110,15 +113,32 @@ impl Engine {
                     return;
                 };
                 self.activity.touch();
-                if self.paused
-                    || !self.showing_keys(device)
-                    || self
-                        .model_of(device)
-                        .and_then(|model| model.control(index))
-                        .is_none()
-                {
+                let Some(session) = self.docks.get_mut(device) else {
+                    return;
+                };
+                if kind == ControlInputKind::Release {
+                    session.held.remove(&index);
                     return;
                 }
+                let Some(control) = session.model.base_control(index) else {
+                    return;
+                };
+                if self.paused || !session.screen.showing_keys() {
+                    return;
+                }
+                let press = if kind == ControlInputKind::Press {
+                    let std::collections::btree_map::Entry::Vacant(entry) =
+                        session.held.entry(index)
+                    else {
+                        return;
+                    };
+                    Some(entry.insert(ControlPress::default()).clone())
+                } else {
+                    if control != crate::driver::ControlKind::Encoder {
+                        return;
+                    }
+                    None
+                };
                 let page = self.current_page_id(device);
                 let actions = self
                     .key(device, index)
@@ -128,6 +148,7 @@ impl Engine {
                     actions,
                     super::commands::KeySlot { page, index },
                     Some(kind),
+                    press,
                 );
             }
             Event::Disconnected => {
@@ -166,6 +187,7 @@ impl Engine {
                 info,
                 screen: Screen::default(),
                 gestures,
+                held: BTreeMap::new(),
             },
         );
         self.focus_connected();
@@ -401,14 +423,14 @@ impl Engine {
     }
 }
 
-/// Physical inputs use the existing action lists of their control index, one list per event.
+/// Legacy release lists stay in storage only. Hardware up closes the original press.
 fn control_actions(
     key: &crate::config::Key,
     kind: ControlInputKind,
 ) -> Option<Vec<crate::config::Action>> {
     match kind {
         ControlInputKind::Press => Some(key.actions.clone()),
-        ControlInputKind::Release => Some(key.double_press.clone()),
+        ControlInputKind::Release => None,
         ControlInputKind::TurnLeft => Some(key.long_press.clone()),
         ControlInputKind::TurnRight => key.second_state.as_ref().map(|state| state.actions.clone()),
     }
@@ -421,7 +443,7 @@ mod control_input_tests {
     use crate::render::{Background, Color};
 
     #[test]
-    fn each_control_event_uses_an_independent_action_list() {
+    fn release_never_selects_a_list_and_turns_stay_independent() {
         let action = |url: &str| Action::OpenUrl { url: url.into() };
         let key = Key {
             kind: None,
@@ -448,10 +470,8 @@ mod control_input_tests {
             control_actions(&key, ControlInputKind::Press),
             Some(vec![action("press")])
         );
-        assert_eq!(
-            control_actions(&key, ControlInputKind::Release),
-            Some(vec![action("release")])
-        );
+        assert_eq!(control_actions(&key, ControlInputKind::Release), None);
+        assert_eq!(key.double_press, [action("release")]);
         assert_eq!(
             control_actions(&key, ControlInputKind::TurnLeft),
             Some(vec![action("left")])

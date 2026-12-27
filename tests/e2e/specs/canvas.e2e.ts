@@ -4,7 +4,6 @@ import type { Snapshot } from '../../../src-nuxt/app/ipc/bindings'
 import {
   KEY_COUNT,
   button,
-  center,
   clickAt,
   clickOn,
   dialog,
@@ -90,10 +89,10 @@ describe('the canvas', () => {
     expect(page.name.startsWith('Página ')).toBe(true)
     expect(page.keys[0]?.actions).toEqual([{ type: 'back' }])
 
+    // Fit-to-view scales the header. Fixed offsets can start outside it on a narrow canvas.
     const header = node(page.name).$('.page-drag')
-    const start = await center(header)
-    await dragPoints({ x: start.x - 60, y: start.y }, { x: start.x + 320, y: start.y + 60 }, 10)
-    await settle()
+    await dragBy(header, 24, 100)
+    await browser.waitUntil(async () => pageById(await state(), created).position.y > page.position.y)
     expect(pageById(await state(), created).position).not.toEqual(page.position)
     await button('Ver todo').click()
     await settle()
