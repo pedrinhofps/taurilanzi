@@ -1,0 +1,72 @@
+name: Verify packaged Linux applications
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful Arch job run ID
+        required: true
+      commit:
+        description: Full public source commit of the Arch job
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the source of the installer
+        env:
+          RUN_ID: ${{ inputs.run }}
+          SOURCE: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$SOURCE" --arg repo "$GITHUB_REPOSITORY" '
+            .head_sha == $sha and .head_branch == "public/d200x" and
+            .head_repository.full_name == $repo and .event == "workflow_dispatch" and
+            .path == ".github/workflows/d200x-linux-verify.yml"' "$RUNNER_TEMP/run.json"
+          gh run download "$RUN_ID" -n linux-arch -D "$RUNNER_TEMP/package"
+          cd "$RUNNER_TEMP/package"
+          jq -e --arg sha "$SOURCE" '.commit == $sha and .format == "arch"' provenance-arch.json
+          jq -r '.installer, .source | .sha256 + "  " + .file' provenance-arch.json | sha256sum -c -
+      - name: Repack the validated image
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools patchelf zstd
+          cd "$RUNNER_TEMP"
+          mkdir verified arch
+          curl -fsSL --retry 3 -o base.AppImage https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/Taurilanzi_1.0.0_amd64.AppImage
+          curl -fsSL --retry 3 -o base.pkg.tar.zst https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/taurilanzi-d200x-1.0.0-1-x86_64.pkg.tar.zst
+          echo 'd8137b84838758a3df9c60aa632f88db31eb0d89027061570bec517091134a1c  base.pkg.tar.zst' | sha256sum -c -
+          tar --zstd -xf package/*.pkg.tar.zst -C arch
+          mkdir previous
+          tar --zstd -xf base.pkg.tar.zst -C previous
+          diff -qr previous/usr/lib/taurilanzi-d200x arch/usr/lib/taurilanzi-d200x
+          diff -qr previous/usr/lib/udev arch/usr/lib/udev
+          diff -qr previous/usr/lib/modules-load.d arch/usr/lib/modules-load.d
+          image=Taurilanzi_1.0.0_amd64.AppImage
+          python3 "$GITHUB_WORKSPACE/packaging/arch/repack-appimage.py" base.AppImage arch "verified/$image" | tee repack.log
+          tail -1 repack.log | jq . > verified/repack.json
+          unsquashfs -offset 944632 -no-progress -d image "verified/$image"
+          cp package/*.pkg.tar.zst verified/
+          cd verified
+          sha256sum *.pkg.tar.zst *.AppImage > SHA256SUMS.txt
+      - name: Test desktop startup on Arch with synthetic data
+        run: |
+          docker run --rm -e TEST_UID="$(id -u)" -v "$PWD/packaging/arch:/test:ro" \
+            -v "$RUNNER_TEMP/verified:/packages:ro" -v "$RUNNER_TEMP/image:/image:ro" \
+            archlinux@sha256:9ab5aada7a50a0605f5ec839d8f8ea9213b64739cc9a0e4785d63f3b076eff28 \
+            bash /test/smoke.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-verified
+          path: ${{ runner.temp }}/verified/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
