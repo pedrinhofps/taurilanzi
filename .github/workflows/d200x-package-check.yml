@@ -1,0 +1,72 @@
+name: Check D200X v1.0.0 packages
+on:
+  workflow_dispatch:
+    inputs:
+      windows_asset:
+        description: Windows x64 installer asset ID
+        required: true
+      arch_asset:
+        description: Arch x86_64 package asset ID
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.repository == 'pedrinhofps/taurilanzi' && github.ref == 'refs/heads/public/d200x'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [Silent, Passive]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch Windows package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.windows_asset }}
+        shell: pwsh
+        run: |
+          if ($env:ASSET_ID -cnotmatch '^[0-9]+$') { throw 'Invalid asset ID' }
+          gh api -H 'Accept: application/octet-stream' "repos/$env:GITHUB_REPOSITORY/releases/assets/$env:ASSET_ID" > "$env:RUNNER_TEMP/setup.exe"
+      - name: Install and launch with a virtual D200X
+        shell: pwsh
+        run: |
+          ./packaging/windows/Verify-Runner.ps1 -Installer "$env:RUNNER_TEMP/setup.exe" -Mode '${{ matrix.mode }}' -LaunchVirtual -Sha256 b1dc311f9e987ab7d8a90ea1ee1b3b506574647285e7002c4390587a6ab5180a
+  linux:
+    if: github.repository == 'pedrinhofps/taurilanzi' && github.ref == 'refs/heads/public/d200x'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.arch_asset }}
+        run: |
+          [[ "$ASSET_ID" =~ ^[0-9]+$ ]]
+          mkdir "$RUNNER_TEMP/packages"
+          cd "$RUNNER_TEMP/packages"
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > arch.pkg.tar.zst
+          echo 'c50b53bb9f4a8622360300232d36a36a3e85b37975a71d25980b718cb93e11cc  arch.pkg.tar.zst' | sha256sum -c -
+          zstd -dc arch.pkg.tar.zst | sha256sum | grep -F '8e1eaaf9c940a880c4fce2bf905fb23529c7392ed3a1a39d44035a2f5d52ed19'
+          image=Taurilanzi_1.0.0_amd64.AppImage
+          if ! gh release download v1.0.0 -R "$GITHUB_REPOSITORY" -p "$image" || ! echo "f1fd620390f6da0eaf2111c6436c67ad40e78c0c35774a5c1f598fc5c102cf80  $image" | sha256sum -c - --status; then
+            gh run download 52166864738 -R "$GITHUB_REPOSITORY" -n linux-verified -D "$RUNNER_TEMP/build"
+            cp "$RUNNER_TEMP/build/$image" .
+          fi
+          echo "f1fd620390f6da0eaf2111c6436c67ad40e78c0c35774a5c1f598fc5c102cf80  $image" | sha256sum -c -
+      - name: Test installed Arch package and AppImage
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools
+          unsquashfs -offset 944632 -no-progress -d "$RUNNER_TEMP/image" "$RUNNER_TEMP"/packages/*.AppImage
+          docker run --rm -e TEST_UID="$(id -u)" -v "$PWD/packaging/arch:/test:ro" \
+            -v "$RUNNER_TEMP/packages:/packages:ro" -v "$RUNNER_TEMP/image:/image:ro" \
+            archlinux@sha256:9ab5aada7a50a0605f5ec839d8f8ea9213b64739cc9a0e4785d63f3b076eff28 \
+            bash /test/smoke.sh
