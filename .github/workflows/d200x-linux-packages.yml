@@ -41,8 +41,10 @@ jobs:
           sudo apt-get install -y -qq squashfs-tools patchelf zstd
           cd "$RUNNER_TEMP"
           mkdir verified arch
-          curl -fsSL --retry 3 -o base.AppImage https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/Taurilanzi_1.0.0_amd64.AppImage
-          curl -fsSL --retry 3 -o base.pkg.tar.zst https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/taurilanzi-d200x-1.0.0-1-x86_64.pkg.tar.zst
+          curl -fsSL --retry 3 -o materials.zip https://github.com/pedrinhofps/taurilanzi/releases/download/v1.0.0/Taurilanzi-1.0.0-Sources-and-Licenses.zip
+          echo '455547d76addbbbab1093f58312e58d6b15176b1804c763153dd65cd2c78cf54  materials.zip' | sha256sum -c -
+          unzip -p materials.zip previous-linux/Taurilanzi_1.0.0_amd64.AppImage > base.AppImage
+          unzip -p materials.zip previous-linux/taurilanzi-d200x-1.0.0-1-x86_64.pkg.tar.zst > base.pkg.tar.zst
           echo 'd8137b84838758a3df9c60aa632f88db31eb0d89027061570bec517091134a1c  base.pkg.tar.zst' | sha256sum -c -
           tar --zstd -xf package/*.pkg.tar.zst -C arch
           mkdir previous
